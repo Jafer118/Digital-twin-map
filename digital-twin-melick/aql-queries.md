@@ -81,7 +81,7 @@ FOR d IN voorzieningen
 
 ## 3. Indexen (ArangoDB-webinterface)
 
-Ga naar http://localhost:8529 → database `digital_twin_melick` → **Collections** → kies collectie → tabblad **Indexes** → **+** (Add index).
+Ga naar http://localhost:8080 → database `digital_twin_melick` → **Collections** → kies collectie → tabblad **Indexes** → **+** (Add index).
 
 Doe dit voor `locaties`, `voorzieningen`, `meldingen` en `routes`:
 

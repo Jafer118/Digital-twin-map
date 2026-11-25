@@ -1,14 +1,14 @@
 // server.js: kleine webserver zonder frameworks (alleen ingebouwde Node-modules, Node 18+)
-// Start met:  node server.js   en open  http://localhost:8080
+// Start met:  node server.js   en open  http://localhost:8081
 
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
 
 // --- Instellingen ---
-const POORT  = 8080;
-const ARANGO = 'http://localhost:8529';
-const DB     = 'digital_twin_melick';
+const POORT  = 8081;
+const ARANGO = 'http://localhost:8080';
+const DB     = process.env.ARANGO_DB || 'digital_twin_melick';
 const USER   = process.env.ARANGO_USER || 'root';
 const PASS   = process.env.ARANGO_PASS || '';
 
@@ -35,9 +35,18 @@ function bouwQuery(q) {
     const [w, s, e, n] = q.get('bbox').split(',').map(Number);
     if ([w, s, e, n].every(Number.isFinite)) {
       bindVars.bbox = { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] };
-      aql += laag === 'routes'
-        ? 'FILTER GEO_INTERSECTS(@bbox, d.geometry) '
-        : 'FILTER GEO_CONTAINS(@bbox, d.geometry) ';
+      if (laag === 'routes') {
+        aql += 'FILTER GEO_INTERSECTS(@bbox, d.geometry) ';
+      } else {
+        bindVars.west = w;
+        bindVars.south = s;
+        bindVars.east = e;
+        bindVars.north = n;
+        aql += 'FILTER (d.geometry != null AND GEO_CONTAINS(@bbox, d.geometry)) '
+          + 'OR (IS_ARRAY(d.coordinates) AND LENGTH(d.coordinates) >= 2 '
+          + 'AND d.coordinates[1] >= @west AND d.coordinates[1] <= @east '
+          + 'AND d.coordinates[0] >= @south AND d.coordinates[0] <= @north) ';
+      }
     }
   }
   aql += 'LIMIT 1000 RETURN d';
@@ -61,7 +70,13 @@ async function api(url, res) {
       body: JSON.stringify(body),
     });
     const data = await r.json();
-    if (!r.ok) throw new Error(data.errorMessage || 'HTTP ' + r.status);
+    if (!r.ok) {
+      if (data.errorNum === 1203) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ fout: `Collectie '${url.searchParams.get('laag')}' bestaat niet in database '${DB}'.` }));
+      }
+      throw new Error(data.errorMessage || 'HTTP ' + r.status);
+    }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(data.result));
   } catch (e) {

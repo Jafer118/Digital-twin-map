@@ -25,8 +25,10 @@ Download de LTS-versie van https://nodejs.org (versie 18 of hoger). Controleer m
 
 ## Stap 3: ArangoDB voorbereiden
 
+- De server gebruikt standaard de database `digital_twin_melick` en de collecties `locaties`, `routes`, `voorzieningen` en `meldingen`.
+- De kaart ondersteunt zowel GeoJSON in `geometry` (`[lengtegraad, breedtegraad]`) als de bestaande `coordinates`-velden (`[breedtegraad, lengtegraad]`).
 - Maak de indexen aan zoals beschreven in `aql-queries.md` (sectie 3).
-- Voeg een testdocument toe aan `locaties`:
+- Als je een andere database wilt gebruiken, stel dan `ARANGO_DB` in. Een GeoJSON-testdocument voor `locaties`:
 
 ```json
 {
@@ -45,27 +47,19 @@ Let op: eerst lengtegraad (5.98), dan breedtegraad (51.17).
 Open PowerShell in deze map en typ:
 
 ```powershell
-$env:ARANGO_PASS = "jouw-arangodb-wachtwoord"
+$env:ARANGO_USER = "root"
+$env:ARANGO_PASS = Read-Host "ArangoDB root-wachtwoord"
 node server.js
 ```
 
-Open daarna http://localhost:8080. Stoppen kan met Ctrl + C.
+ArangoDB moet bereikbaar zijn op `http://localhost:8080`. De kaartserver luistert op `http://localhost:8081`, zodat beide programma's tegelijk kunnen draaien. Open daarna http://localhost:8081. Stoppen kan met Ctrl + C.
 
 ## Problemen
 
 | Melding | Oplossing |
 |---|---|
 | "0 objecten geladen" | Controleer of `geometry` goed is ingevuld |
-| "Fout: ... HTTP 502" | Draait Docker/ArangoDB? Klopt het wachtwoord? |
+| Ontbrekende collectie | Maak de collectie in de ingestelde ArangoDB-database aan; andere aanwezige lagen blijven wel zichtbaar. |
+| "Fout: ... HTTP 502" | Draait ArangoDB op poort 8080? Klopt het wachtwoord en bestaat de ingestelde database? |
 | Kaart zonder tegels | Controleer `lib/leaflet/` en je internetverbinding (PDOK) |
-| Pagina laadt niet | Draait `node server.js` nog? |
-
-
-je schrijft in terminal 
-
-$env:ARANGO_USER = "root"
-$env:ARANGO_PASS = Read-Host "ArangoDB root-wachtwoord"
-node server.js
-
-je schrijft de wachtwoord van aragonoDB en dan ga je naar http://localhost:8080/
-
+| Pagina laadt niet | Draait `node server.js` nog? Open `http://localhost:8081`. |
