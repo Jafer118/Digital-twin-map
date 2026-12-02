@@ -104,6 +104,7 @@
             color: #657078;
             font-size: 19px;
             cursor: pointer;
+            text-decoration: none;
         }
         .tab-button.active {
             background: #347fb3;
@@ -358,12 +359,12 @@
         <button class="report-button" type="button">Nieuwe Melding Doen</button>
     </header>
 
-    <nav class="left-tabs" role="tablist" aria-label="Hoofdnavigatie">
-        <button class="tab-button" type="button" role="tab" aria-label="Start" aria-selected="false">⌂</button>
-        <button class="tab-button" type="button" role="tab" aria-label="Overzicht" aria-selected="false">▣</button>
-        <button class="tab-button active" type="button" role="tab" aria-label="Kaart" aria-selected="true">▦</button>
-        <button class="tab-button" type="button" role="tab" aria-label="Kaartlagen" aria-selected="false">▱</button>
-        <button class="tab-button" type="button" role="tab" aria-label="Instellingen" aria-selected="false">⚙</button>
+    <nav class="left-tabs" aria-label="Hoofdnavigatie">
+        <button class="tab-button" type="button" aria-label="Start">⌂</button>
+        <button class="tab-button" type="button" aria-label="Overzicht">▣</button>
+        <button class="tab-button active" type="button" aria-label="Kaart" aria-current="page">▦</button>
+        <a class="tab-button" href="dashboard.html" aria-label="Dashboard" title="Dashboard">▱</a>
+        <button class="tab-button" type="button" aria-label="Instellingen">⚙</button>
     </nav>
 
     <div id="map"></div>
