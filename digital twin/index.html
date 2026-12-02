@@ -4,67 +4,351 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Digital Twin Melick - Kaart Overzicht</title>
-    
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <style>
-        body {
-            margin: 0;
-            padding: 0;
+        :root {
             font-family: Arial, sans-serif;
+            color: #202a30;
+            background: #e9ece9;
+            font-synthesis: none;
+            --header-height: 64px;
+            --rail-width: 52px;
+            --details-width: 294px;
+            --blue: #438fc8;
         }
+
+        * { box-sizing: border-box; }
+
+        body { margin: 0; min-width: 320px; min-height: 100vh; overflow: hidden; }
+
+        .topbar {
+            position: absolute;
+            z-index: 1000;
+            inset: 0 0 auto;
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 0 16px;
+            background: #fff;
+            box-shadow: 0 2px 8px #1f2c3324;
+        }
+
+        .brand {
+            flex: 0 0 var(--rail-width);
+            color: #174b60;
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -5px;
+            line-height: 1;
+        }
+
+        .search {
+            width: min(495px, 48vw);
+            height: 36px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0 11px;
+            border: 1px solid #c7cdd0;
+            border-radius: 5px;
+            color: #79838a;
+        }
+
+        .search input, .details-search input {
+            width: 100%;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #29343a;
+            font: inherit;
+        }
+
+        .report-button {
+            margin-left: auto;
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 5px;
+            background: #111;
+            color: #fff;
+            font: inherit;
+            cursor: pointer;
+        }
+
         #map {
-            width: 100vw;
-            height: 100vh;
-        }
-        #melding {
             position: absolute;
-            bottom: 20px;
-            left: 20px;
-            background: white;
-            padding: 10px 15px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-            z-index: 1000;
-            font-size: 14px;
+            inset: var(--header-height) var(--details-width) 30px var(--rail-width);
+            background: #dce8df;
         }
-        #legenda {
+
+        .left-rail {
             position: absolute;
-            right: 20px;
-            bottom: 20px;
-            background: white;
-            padding: 10px 15px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-            z-index: 1000;
-            font-size: 14px;
+            z-index: 700;
+            top: var(--header-height);
+            bottom: 30px;
+            left: 0;
+            width: var(--rail-width);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            padding-top: 9px;
+            background: #fff;
+            border-right: 1px solid #e1e4e6;
         }
-        .legenda-item {
+
+        .rail-button {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 5px;
+            background: transparent;
+            color: #657078;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .rail-button.active { background: #347fb3; color: #fff; }
+
+        .filter-panel {
+            position: absolute;
+            z-index: 800;
+            top: calc(var(--header-height) + 10px);
+            bottom: 40px;
+            left: calc(var(--rail-width) + 10px);
+            width: 270px;
+            max-height: calc(100vh - var(--header-height) - 50px);
+            overflow-y: auto;
+            padding: 14px 15px;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 2px 12px #17242c35;
+        }
+
+        .filter-panel.is-hidden { display: none; }
+
+        .filter-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: -1px -1px 17px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e7e9ea;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .layers-icon {
+            width: 35px;
+            height: 35px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #aeb8bd;
+            border-radius: 50%;
+            font-size: 19px;
+        }
+
+        .filter-section-title {
+            margin: 0 0 8px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .collection-list { display: grid; gap: 4px; }
+
+        .collection-filter {
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .collection-dot, .legend-dot {
+            flex: 0 0 15px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+        }
+
+        .collection-name { flex: 1; }
+
+        .switch {
+            position: relative;
+            width: 36px;
+            height: 20px;
+            flex: 0 0 36px;
+            border-radius: 12px;
+            background: #aeb5b9;
+            transition: background .15s ease;
+        }
+
+        .switch::after {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            content: "";
+            transition: transform .15s ease;
+        }
+
+        .collection-filter input { position: absolute; opacity: 0; }
+        .collection-filter input:checked + .switch { background: var(--blue); }
+        .collection-filter input:checked + .switch::after { transform: translateX(16px); }
+        .collection-filter input:focus-visible + .switch { outline: 2px solid #174b60; outline-offset: 2px; }
+
+        .details-panel {
+            position: absolute;
+            z-index: 800;
+            top: var(--header-height);
+            right: 0;
+            bottom: 30px;
+            width: var(--details-width);
+            overflow-y: auto;
+            background: #fff;
+            border-left: 1px solid #dfe3e5;
+        }
+
+        .details-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 48px;
+            padding: 0 13px;
+            border-bottom: 1px solid #e2e5e6;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .close-details {
+            border: 0;
+            background: transparent;
+            color: #7a858a;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .details-search {
             display: flex;
             align-items: center;
             gap: 8px;
-            margin: 4px 0;
+            height: 40px;
+            padding: 0 13px;
+            border-bottom: 1px solid #e2e5e6;
+            color: #7a858a;
         }
-        .legenda-kleur {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            flex: 0 0 12px;
+
+        .details-content { padding: 16px 14px; }
+        .feature-heading { display: flex; align-items: flex-start; gap: 10px; }
+        .feature-pin { color: #4a91bc; font-size: 23px; line-height: 1.1; }
+        .feature-heading h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+        .feature-address, .feature-description { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+        .feature-description { margin-top: 12px; }
+        .feature-link { display: inline-block; margin-top: 10px; color: #247cad; font-size: 13px; }
+
+        .related-section {
+            padding: 12px 14px;
+            border-top: 1px solid #e1e4e6;
+            font-size: 14px;
+        }
+
+        .related-section strong { display: block; margin-bottom: 6px; }
+        .empty-details { color: #68737a; font-size: 14px; line-height: 1.5; }
+
+        .status {
+            position: absolute;
+            z-index: 850;
+            left: calc(var(--rail-width) + 12px);
+            bottom: 40px;
+            padding: 7px 10px;
+            border-radius: 4px;
+            background: #fff;
+            box-shadow: 0 1px 5px #17242c30;
+            font-size: 12px;
+        }
+
+        .footer {
+            position: absolute;
+            z-index: 1000;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            padding: 0 14px;
+            background: #fff;
+            box-shadow: 0 -1px 5px #17242c18;
+            font-size: 12px;
+        }
+
+        .leaflet-control-attribution { font-size: 10px !important; }
+
+        @media (max-width: 760px) {
+            :root { --details-width: 0px; --rail-width: 44px; }
+            .topbar { gap: 12px; padding: 0 9px; }
+            .brand { flex-basis: 30px; font-size: 29px; }
+            .search { width: auto; flex: 1; }
+            .report-button { padding: 9px; font-size: 12px; }
+            #map { inset: var(--header-height) 0 30px var(--rail-width); }
+            .details-panel { display: none; }
+            .filter-panel { left: calc(var(--rail-width) + 7px); width: min(250px, calc(100vw - var(--rail-width) - 14px)); }
+            .status { left: calc(var(--rail-width) + 8px); }
         }
     </style>
 </head>
 <body>
+    <header class="topbar">
+        <div class="brand" aria-label="Melick">M</div>
+        <label class="search" aria-label="Zoeken op de kaart">
+            <span aria-hidden="true">⌕</span>
+            <input id="map-search" type="search" placeholder="Zoek locaties, straten, enz...">
+        </label>
+        <button class="report-button" type="button">Nieuwe Melding Doen</button>
+    </header>
 
-    <div id="map"></div>
-    <div id="melding">Gegevens laden...</div>
-    <div id="legenda"><b>Collecties</b></div>
+    <nav class="left-rail" aria-label="Hoofdnavigatie">
+        <button class="rail-button" type="button" aria-label="Start">⌂</button>
+        <button class="rail-button" type="button" aria-label="Overzicht">▣</button>
+        <button class="rail-button active" type="button" aria-label="Kaart">▦</button>
+        <button id="filter-toggle" class="rail-button" type="button" aria-label="Filters verbergen" aria-controls="filter-panel" aria-expanded="true">▱</button>
+        <button class="rail-button" type="button" aria-label="Instellingen">⚙</button>
+    </nav>
 
-    <!-- Leaflet JS -->
+    <aside id="filter-panel" class="filter-panel" aria-label="Kaartlagen en filters">
+        <div class="filter-heading"><span class="layers-icon" aria-hidden="true">▱</span>Kaartlagen &amp; Filters</div>
+        <h1 class="filter-section-title">Collecties</h1>
+        <div id="collection-filters" class="collection-list"></div>
+    </aside>
+
+    <main id="map" aria-label="Kaart van Melick"></main>
+
+    <aside class="details-panel" aria-label="Locatiegegevens">
+        <div class="details-title">
+            <span>Melick Live: Digitale Tweeling</span>
+            <button class="close-details" type="button" aria-label="Details wissen">&times;</button>
+        </div>
+        <label class="details-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="details-search" type="search" placeholder="Zoek info, straten, enz...">
+        </label>
+        <div id="details-content" class="details-content">
+            <p class="empty-details">Selecteer een punt op de kaart om de locatiegegevens te bekijken.</p>
+        </div>
+    </aside>
+
+    <div id="status" class="status" role="status">Gegevens laden...</div>
+    <footer class="footer">Digital Twin Melick</footer>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
     <script>
-        // 1. Initialiseer de kaart gecentreerd op Melick
         const map = L.map('map', {
             minZoom: 0,
             maxZoom: 19,
@@ -72,81 +356,173 @@
             maxBoundsViscosity: 1
         }).setView([51.1588, 6.0159], 14);
 
-        // 2. Voeg de OpenStreetMap achtergrondlaag toe
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             noWrap: true,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map);
 
-        const meldingEl = document.getElementById('melding');
         const collectieKleuren = {
-            meldingen: { naam: 'Meldingen', kleur: '#e53935' },
-            organisatie: { naam: 'Organisatie', kleur: '#8e24aa' },
-            locatie: { naam: 'Locatie', kleur: '#1e88e5' },
+            meldingen: { naam: 'Meldingen', kleur: '#ed3438' },
+            organisatie: { naam: 'Organisatie', kleur: '#9424b7' },
+            locatie: { naam: 'Locatie', kleur: '#2589e8' },
             activiteit: { naam: 'Activiteit', kleur: '#43a047' },
-            routes: { naam: 'Routes', kleur: '#fb8c00' },
-            voorzieningen: { naam: 'Voorzieningen', kleur: '#00897b' }
+            routes: { naam: 'Routes', kleur: '#ff8a00' },
+            voorzieningen: { naam: 'Voorzieningen', kleur: '#009688' }
         };
-        const legendaEl = document.getElementById('legenda');
+        const statusEl = document.getElementById('status');
+        const detailsEl = document.getElementById('details-content');
+        const filterEl = document.getElementById('collection-filters');
+        const searchInputs = [document.getElementById('map-search'), document.getElementById('details-search')];
+        const lagen = {};
+        const zoekbareLocaties = [];
 
         Object.keys(collectieKleuren).forEach(collectie => {
-            const item = document.createElement('div');
-            item.className = 'legenda-item';
-            item.innerHTML = `<span class="legenda-kleur" style="background:${collectieKleuren[collectie].kleur}"></span>${collectieKleuren[collectie].naam}`;
-            legendaEl.appendChild(item);
+            lagen[collectie] = L.layerGroup().addTo(map);
+            const config = collectieKleuren[collectie];
+            const label = document.createElement('label');
+            label.className = 'collection-filter';
+
+            const dot = document.createElement('span');
+            dot.className = 'collection-dot';
+            dot.style.backgroundColor = config.kleur;
+
+            const name = document.createElement('span');
+            name.className = 'collection-name';
+            name.textContent = config.naam;
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = true;
+            checkbox.setAttribute('aria-label', config.naam + ' tonen');
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) {
+                    lagen[collectie].addTo(map);
+                } else {
+                    map.removeLayer(lagen[collectie]);
+                }
+            });
+
+            const toggle = document.createElement('span');
+            toggle.className = 'switch';
+            label.append(dot, name, checkbox, toggle);
+            filterEl.appendChild(label);
         });
 
-        const bepaalCollectie = locatie => {
+        function bepaalCollectie(locatie) {
             const id = String(locatie._id || locatie.id || '');
-            const idCollectie = id.includes('/') ? id.split('/')[0] : '';
-            const collectie = idCollectie || locatie.collection || locatie.collectie || locatie.collectionName || locatie.type || '';
-            return String(collectie).trim().toLowerCase();
-        };
+            const candidates = [
+                locatie.collection, locatie.collectie, locatie.collectionName,
+                locatie.collection_name, locatie.type, id.includes('/') ? id.split('/')[0] : ''
+            ];
+            for (const candidate of candidates) {
+                const normalized = String(candidate || '').trim().toLowerCase();
+                if (collectieKleuren[normalized]) return normalized;
+            }
+            return 'locatie';
+        }
 
-        // 3. Haal de data op via de lokale SSH-tunnel naar de Flask API
+        function toonDetails(locatie, collectie) {
+            detailsEl.replaceChildren();
+            const heading = document.createElement('div');
+            heading.className = 'feature-heading';
+            const pin = document.createElement('span');
+            pin.className = 'feature-pin';
+            pin.textContent = '●';
+            pin.style.color = collectieKleuren[collectie].kleur;
+            const title = document.createElement('h2');
+            title.textContent = String(locatie.naam || locatie.name || 'Locatie');
+            heading.append(pin, title);
+            detailsEl.appendChild(heading);
+
+            const adres = String(locatie.adres || locatie.address || '').trim();
+            const info = String(locatie.info || locatie.beschrijving || locatie.omschrijving || locatie.description || '').trim();
+            if (adres) {
+                const address = document.createElement('p');
+                address.className = 'feature-address';
+                address.textContent = 'Adres: ' + adres;
+                detailsEl.appendChild(address);
+            }
+            if (info) {
+                const description = document.createElement('p');
+                description.className = 'feature-description';
+                description.textContent = 'Beschrijving: ' + info;
+                detailsEl.appendChild(description);
+            }
+            const website = String(locatie.website || '').trim();
+            if (website) {
+                const link = document.createElement('a');
+                link.className = 'feature-link';
+                link.href = website;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = 'Website openen';
+                detailsEl.appendChild(link);
+            }
+        }
+
+        function pasZoekfilterToe() {
+            const zoekterm = searchInputs[0].value.trim().toLocaleLowerCase();
+            zoekbareLocaties.forEach(item => {
+                const zichtbaar = !zoekterm || item.zoektekst.includes(zoekterm);
+                if (zichtbaar) item.marker.addTo(lagen[item.collectie]);
+                else lagen[item.collectie].removeLayer(item.marker);
+            });
+        }
+
+        searchInputs.forEach(input => input.addEventListener('input', () => {
+            searchInputs.forEach(other => {
+                if (other !== input) other.value = input.value;
+            });
+            pasZoekfilterToe();
+        }));
+
+        const filterPanel = document.getElementById('filter-panel');
+        const filterToggle = document.getElementById('filter-toggle');
+        filterToggle.addEventListener('click', () => {
+            const verborgen = filterPanel.classList.toggle('is-hidden');
+            filterToggle.setAttribute('aria-expanded', String(!verborgen));
+            filterToggle.setAttribute('aria-label', verborgen ? 'Filters tonen' : 'Filters verbergen');
+        });
+
+        document.querySelector('.close-details').addEventListener('click', () => {
+            detailsEl.replaceChildren();
+            const message = document.createElement('p');
+            message.className = 'empty-details';
+            message.textContent = 'Selecteer een punt op de kaart om de locatiegegevens te bekijken.';
+            detailsEl.appendChild(message);
+        });
+
         fetch('http://localhost:3001/api/locaties')
             .then(response => {
-                if (!response.ok) {
-                    throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
-                }
+                if (!response.ok) throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
                 return response.json();
             })
             .then(data => {
+                if (!Array.isArray(data)) throw new Error('De API heeft geen lijst met locaties teruggegeven.');
                 if (data.length === 0) {
-                    meldingEl.innerText = "Geen locaties gevonden in de database.";
+                    statusEl.textContent = 'Geen locaties gevonden in de database.';
                     return;
                 }
 
-                // 4. Teken alleen geldige locaties in kleine batches met een canvas.
-                // Dit voorkomt dat honderden standaard pins het browser-DOM blokkeren.
                 const canvasRenderer = L.canvas({ padding: 0.5 });
                 let geladen = 0;
                 let index = 0;
                 const batchGrootte = 50;
 
-                const voegBatchToe = () => {
+                function voegBatchToe() {
                     const batchEinde = Math.min(index + batchGrootte, data.length);
-
                     for (; index < batchEinde; index++) {
                         const locatie = data[index];
                         const lat = Number(locatie.latitude ?? locatie.lat);
                         const lng = Number(locatie.longitude ?? locatie.lng);
                         const naam = String(locatie.naam || locatie.name || '').trim();
                         const adres = String(locatie.adres || locatie.address || '').trim();
-                        const info = String(
-                            locatie.info || locatie.beschrijving || locatie.omschrijving || locatie.description || ''
-                        ).trim();
-
-                        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-                            continue;
-                        }
-                        if (!naam && !adres && !info) {
-                            continue;
-                        }
+                        const info = String(locatie.info || locatie.beschrijving || locatie.omschrijving || locatie.description || '').trim();
+                        if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!naam && !adres && !info)) continue;
 
                         const collectie = bepaalCollectie(locatie);
-                        const kleur = (collectieKleuren[collectie] || { kleur: '#757575' }).kleur;
+                        const kleur = collectieKleuren[collectie].kleur;
                         const marker = L.circleMarker([lat, lng], {
                             renderer: canvasRenderer,
                             radius: 7,
@@ -155,44 +531,36 @@
                             fillColor: kleur,
                             fillOpacity: 0.9,
                             bubblingMouseEvents: false
-                        }).addTo(map);
-
-                        let popupTekst = naam ? `<b>${naam}</b>` : '<b>Locatie</b>';
-                        if (adres) {
-                            popupTekst += `<br>${adres}`;
-                        }
-                        if (info) {
-                            popupTekst += `<br>${info}`;
-                        }
-                        marker.bindPopup(popupTekst);
-
+                        });
+                        marker.on('click', () => toonDetails(locatie, collectie));
+                        marker.addTo(lagen[collectie]);
+                        zoekbareLocaties.push({
+                            marker: marker,
+                            collectie: collectie,
+                            zoektekst: [naam, adres, info, locatie.categorie || '', collectieKleuren[collectie].naam]
+                                .join(' ').toLocaleLowerCase()
+                        });
                         geladen++;
                     }
 
-                    meldingEl.innerText = `${geladen} van ${data.length} locaties geladen...`;
-
+                    statusEl.textContent = geladen + ' van ' + data.length + ' locaties geladen...';
                     if (index < data.length) {
                         requestAnimationFrame(voegBatchToe);
+                    } else if (geladen > 0) {
+                        map.invalidateSize();
+                        statusEl.textContent = geladen + ' locaties succesvol geladen!';
+                        setTimeout(() => { statusEl.style.display = 'none'; }, 4000);
                     } else {
-                        if (geladen > 0) {
-                            map.invalidateSize();
-                        } else {
-                            meldingEl.innerText = "Geen geldige coördinaten gevonden.";
-                            meldingEl.style.color = "red";
-                            return;
-                        }
-
-                        meldingEl.innerText = `${geladen} locaties succesvol geladen!`;
-                        setTimeout(() => meldingEl.style.display = 'none', 4000);
+                        statusEl.textContent = 'Geen geldige coördinaten gevonden.';
                     }
-                };
+                }
 
                 requestAnimationFrame(voegBatchToe);
             })
             .catch(error => {
                 console.error('Fout bij laden van locaties:', error);
-                meldingEl.innerText = "Locaties uit de database konden niet worden geladen.";
-                meldingEl.style.color = "red";
+                statusEl.textContent = 'Locaties uit de database konden niet worden geladen.';
+                statusEl.style.color = '#b42318';
             });
     </script>
 </body>
