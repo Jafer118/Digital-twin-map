@@ -375,10 +375,27 @@
         const filterEl = document.getElementById('collection-filters');
         const searchInputs = [document.getElementById('map-search'), document.getElementById('details-search')];
         const lagen = {};
+        const collectieActief = {};
         const zoekbareLocaties = [];
+        let statusTimer;
+
+        function toonStatus(tekst, kleur) {
+            window.clearTimeout(statusTimer);
+            statusEl.style.display = 'block';
+            statusEl.style.color = kleur || '';
+            statusEl.textContent = tekst;
+        }
+
+        function verbergStatusNaTijd() {
+            window.clearTimeout(statusTimer);
+            statusTimer = window.setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 4000);
+        }
 
         Object.keys(collectieKleuren).forEach(collectie => {
             lagen[collectie] = L.layerGroup().addTo(map);
+            collectieActief[collectie] = true;
             const config = collectieKleuren[collectie];
             const label = document.createElement('label');
             label.className = 'collection-filter';
@@ -396,11 +413,13 @@
             checkbox.checked = true;
             checkbox.setAttribute('aria-label', config.naam + ' tonen');
             checkbox.addEventListener('change', () => {
+                collectieActief[collectie] = checkbox.checked;
                 if (checkbox.checked) {
                     lagen[collectie].addTo(map);
                 } else {
                     map.removeLayer(lagen[collectie]);
                 }
+                pasZoekfilterToe();
             });
 
             const toggle = document.createElement('span');
@@ -462,9 +481,10 @@
         }
 
         function pasZoekfilterToe() {
-            const zoekterm = searchInputs[0].value.trim().toLocaleLowerCase();
+            const zoekwoorden = searchInputs[0].value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
             zoekbareLocaties.forEach(item => {
-                const zichtbaar = !zoekterm || item.zoektekst.includes(zoekterm);
+                const zichtbaar = collectieActief[item.collectie]
+                    && zoekwoorden.every(zoekwoord => item.zoektekst.includes(zoekwoord));
                 if (zichtbaar) item.marker.addTo(lagen[item.collectie]);
                 else lagen[item.collectie].removeLayer(item.marker);
             });
@@ -501,7 +521,7 @@
             .then(data => {
                 if (!Array.isArray(data)) throw new Error('De API heeft geen lijst met locaties teruggegeven.');
                 if (data.length === 0) {
-                    statusEl.textContent = 'Geen locaties gevonden in de database.';
+                    toonStatus('Geen locaties gevonden in de database.');
                     return;
                 }
 
@@ -543,15 +563,15 @@
                         geladen++;
                     }
 
-                    statusEl.textContent = geladen + ' van ' + data.length + ' locaties geladen...';
+                    toonStatus(geladen + ' van ' + data.length + ' locaties geladen...');
                     if (index < data.length) {
                         requestAnimationFrame(voegBatchToe);
                     } else if (geladen > 0) {
                         map.invalidateSize();
-                        statusEl.textContent = geladen + ' locaties succesvol geladen!';
-                        setTimeout(() => { statusEl.style.display = 'none'; }, 4000);
+                        toonStatus(geladen + ' locaties succesvol geladen!');
+                        verbergStatusNaTijd();
                     } else {
-                        statusEl.textContent = 'Geen geldige coördinaten gevonden.';
+                        toonStatus('Geen geldige coördinaten gevonden.');
                     }
                 }
 
@@ -559,8 +579,7 @@
             })
             .catch(error => {
                 console.error('Fout bij laden van locaties:', error);
-                statusEl.textContent = 'Locaties uit de database konden niet worden geladen.';
-                statusEl.style.color = '#b42318';
+                toonStatus('Locaties uit de database konden niet worden geladen.', '#b42318');
             });
     </script>
 </body>
