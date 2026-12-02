@@ -31,26 +31,98 @@
         }
         #legenda {
             position: absolute;
-            right: 20px;
-            bottom: 20px;
+            top: 20px;
+            left: 20px;
+            width: 270px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
             background: white;
-            padding: 10px 15px;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            padding: 12px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.25);
             z-index: 1000;
-            font-size: 14px;
+            font-size: 15px;
         }
-        .legenda-item {
+        .filter-heading {
             display: flex;
             align-items: center;
-            gap: 8px;
-            margin: 4px 0;
+            gap: 10px;
+            margin: 0 0 14px;
+            padding-bottom: 11px;
+            border-bottom: 1px solid #e5e7e8;
+            font-size: 17px;
+        }
+        .filter-heading-icon {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #aeb8bd;
+            border-radius: 50%;
+            font-size: 19px;
+        }
+        .filter-section-title {
+            display: block;
+            margin-bottom: 7px;
+        }
+        .legenda-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 34px;
+            cursor: pointer;
+        }
+        .legenda-item input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+        .legenda-item input:focus-visible + .filter-switch {
+            outline: 2px solid #174b60;
+            outline-offset: 2px;
+        }
+        .filter-switch {
+            position: relative;
+            width: 36px;
+            height: 20px;
+            flex: 0 0 36px;
+            margin-left: auto;
+            border-radius: 12px;
+            background: #aeb5b9;
+            transition: background .15s ease;
+        }
+        .filter-switch::after {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            content: "";
+            transition: transform .15s ease;
+        }
+        .legenda-item input:checked + .filter-switch {
+            background: #438fc8;
+        }
+        .legenda-item input:checked + .filter-switch::after {
+            transform: translateX(16px);
         }
         .legenda-kleur {
-            width: 12px;
-            height: 12px;
+            width: 15px;
+            height: 15px;
             border-radius: 50%;
-            flex: 0 0 12px;
+            flex: 0 0 15px;
+        }
+        @media (max-width: 600px) {
+            #legenda {
+                top: 10px;
+                left: 10px;
+                width: min(270px, calc(100vw - 20px));
+                max-height: calc(100vh - 20px);
+            }
         }
     </style>
 </head>
@@ -58,7 +130,10 @@
 
     <div id="map"></div>
     <div id="melding">Gegevens laden...</div>
-    <div id="legenda"><b>Collecties</b></div>
+    <div id="legenda" aria-label="Filters op collectie">
+        <div class="filter-heading"><span class="filter-heading-icon" aria-hidden="true">▱</span><strong>Kaartlagen &amp; Filters</strong></div>
+        <b class="filter-section-title">Collecties</b>
+    </div>
 
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -89,11 +164,36 @@
             voorzieningen: { naam: 'Voorzieningen', kleur: '#00897b' }
         };
         const legendaEl = document.getElementById('legenda');
+        const lagen = {};
 
         Object.keys(collectieKleuren).forEach(collectie => {
-            const item = document.createElement('div');
+            lagen[collectie] = L.layerGroup().addTo(map);
+            const config = collectieKleuren[collectie];
+            const item = document.createElement('label');
             item.className = 'legenda-item';
-            item.innerHTML = `<span class="legenda-kleur" style="background:${collectieKleuren[collectie].kleur}"></span>${collectieKleuren[collectie].naam}`;
+
+            const kleur = document.createElement('span');
+            kleur.className = 'legenda-kleur';
+            kleur.style.backgroundColor = config.kleur;
+
+            const naam = document.createElement('span');
+            naam.textContent = config.naam;
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = true;
+            checkbox.setAttribute('aria-label', config.naam + ' tonen');
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) {
+                    lagen[collectie].addTo(map);
+                } else {
+                    map.removeLayer(lagen[collectie]);
+                }
+            });
+
+            const schakelaar = document.createElement('span');
+            schakelaar.className = 'filter-switch';
+            item.append(kleur, naam, checkbox, schakelaar);
             legendaEl.appendChild(item);
         });
 
@@ -155,7 +255,12 @@
                             fillColor: kleur,
                             fillOpacity: 0.9,
                             bubblingMouseEvents: false
-                        }).addTo(map);
+                        });
+                        if (lagen[collectie]) {
+                            marker.addTo(lagen[collectie]);
+                        } else {
+                            marker.addTo(map);
+                        }
 
                         let popupTekst = naam ? `<b>${naam}</b>` : '<b>Locatie</b>';
                         if (adres) {
