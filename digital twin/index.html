@@ -493,7 +493,7 @@
             detailsEl.appendChild(message);
         });
 
-        fetch('http://localhost:3001/api/locaties')
+        fetch('http://localhost:3001')
             .then(response => {
                 if (!response.ok) throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
                 return response.json();
