@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   let alleMeldingen = [];
 
-  // Functie om de lijst te tekenen op basis van filters
+  
   function renderLijst() {
     const lijstContainer = document.getElementById('meldingen-lijst');
     const tellerSpan = document.getElementById('aantal-meldingen');
@@ -24,11 +24,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const filterStatus = document.getElementById('filter-status').value;
     const filterPrioriteit = document.getElementById('filter-prioriteit').value;
 
-    // Filter de meldingen
+
     const gefilterd = alleMeldingen.filter(m => {
-      const matchType = filterType === "" || m.type === filterType;
-      const matchStatus = filterStatus === "" || m.status === filterStatus;
+  
+        const matchType = filterType === "" || m.type === filterType;
       const matchPrioriteit = filterPrioriteit === "" || m.prioriteit === filterPrioriteit;
+      
+      let matchStatus = true;
+      if (filterStatus !== "") {
+        // Als de gebruiker specifiek filtert op een status
+        matchStatus = (m.status === filterStatus);
+      } else {
+        // Standaard: verberg afgeronde meldingen zodat ze "weg zijn" uit de actieve lijst
+        matchStatus = (m.status !== 'Afgerond');
+      }
+
       return matchType && matchStatus && matchPrioriteit;
     });
 
@@ -46,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function() {
           
           let statusKleur = m.status === 'Afgerond' ? 'color: #28a745; font-weight: bold;' : 'color: #d9534f; font-weight: bold;';
 
-          // Laat alleen een 'Afronden' knop zien als de status nog niet Afgerond is
+
           let afrondKnopHTML = '';
           if (m.status !== 'Afgerond' && m.id) {
             afrondKnopHTML = `
@@ -72,12 +82,12 @@ document.addEventListener('DOMContentLoaded', function() {
           lijstContainer.appendChild(itemDiv);
         });
       } else {
-        lijstContainer.innerHTML = '<div class="empty">Geen meldingen gevonden</div>';
+        lijstContainer.innerHTML = '<div class="empty">Geen actieve meldingen gevonden</div>';
       }
     }
   }
 
-  // Haal data op van de Flask API
+
   fetch('/api/locaties')
     .then(response => response.json())
     .then(data => {
@@ -87,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function() {
     })
     .catch(err => console.error('Fout bij ophalen meldingen:', err));
 
-  // Koppel de filter dropdowns aan de render-functie
+
   document.getElementById('filter-type').addEventListener('change', renderLijst);
   document.getElementById('filter-status').addEventListener('change', renderLijst);
   document.getElementById('filter-prioriteit').addEventListener('change', renderLijst);
