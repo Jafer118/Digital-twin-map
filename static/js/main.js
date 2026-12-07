@@ -1,4 +1,5 @@
 
+if (document.getElementById('map') && window.L) {
         // 1. Initialiseer de kaart gecentreerd op Melick
         const map = L.map('map', {
             minZoom: 0,
@@ -243,4 +244,137 @@
                 meldingEl.innerText = "Locaties uit de database konden niet worden geladen.";
                 meldingEl.style.color = "red";
             });
+}
+
+function initializeDashboard() {
+    const reportDialog = document.getElementById('report-dialog');
+    if (!reportDialog) return;
+
+    const reportForm = document.getElementById('report-form');
+    const reportList = document.getElementById('report-list');
+    const formStatus = document.getElementById('form-status');
+    let reportsCache = [];
+
+    document.getElementById('open-report').addEventListener('click', () => {
+        formStatus.textContent = '';
+        reportDialog.showModal();
+    });
+
+    function closeReportDialog() {
+        reportDialog.close();
+        reportForm.reset();
+        document.getElementById('description-count').textContent = '0';
+    }
+
+    document.getElementById('close-report').addEventListener('click', closeReportDialog);
+    document.getElementById('cancel-report').addEventListener('click', closeReportDialog);
+
+    document.getElementById('report-description').addEventListener('input', event => {
+        document.getElementById('description-count').textContent = event.target.value.length;
+    });
+
+    function escapeHtml(value) {
+        const element = document.createElement('span');
+        element.textContent = value || '';
+        return element.innerHTML;
+    }
+
+    function renderReports() {
+        const type = document.getElementById('filter-type').value;
+        const status = document.getElementById('filter-status').value;
+        const priority = document.getElementById('filter-priority').value;
+
+        const filtered = reportsCache.filter(report =>
+            (!type || report.type === type) &&
+            (!status || report.status === status) &&
+            (!priority || report.priority === priority)
+        );
+
+        if (!filtered.length) {
+            reportList.innerHTML = '<div class="empty">Geen meldingen gevonden</div>';
+            return;
+        }
+
+        reportList.replaceChildren();
+        filtered.forEach(report => {
+            const item = document.createElement('article');
+            item.className = 'report-item';
+
+            const title = document.createElement('div');
+            title.className = 'report-item-title';
+            title.textContent = report.title;
+
+            const meta = document.createElement('div');
+            meta.className = 'report-meta';
+            meta.innerHTML = `
+                <span>${escapeHtml(report.type)}</span>
+                <span>${escapeHtml(report.status)}</span>
+                <span>${escapeHtml(report.priority)}</span>
+                ${report.location ? `<span>${escapeHtml(report.location)}</span>` : ''}
+            `;
+
+            const description = document.createElement('p');
+            description.className = 'report-description';
+            description.textContent = report.description;
+
+            item.append(title, meta, description);
+            reportList.appendChild(item);
+        });
+    }
+
+    async function loadReports() {
+        reportList.innerHTML = '<div class="empty">Meldingen laden...</div>';
+
+        try {
+            const response = await fetch('/api/meldingen');
+            if (!response.ok) throw new Error('Meldingen konden niet worden geladen');
+
+            reportsCache = await response.json();
+            const activeCount = reportsCache.filter(report => report.status !== 'Afgerond').length;
+            document.getElementById('active-report-count').textContent = `Actieve meldingen: ${activeCount}`;
+
+            if (!reportsCache.length) {
+                reportList.innerHTML = '<div class="empty">Geen meldingen</div>';
+                return;
+            }
+
+            renderReports();
+        } catch (error) {
+            reportList.innerHTML = '<div class="empty">Database niet bereikbaar</div>';
+        }
+    }
+
+    ['filter-type', 'filter-status', 'filter-priority'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderReports);
+    });
+
+    reportForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const submitButton = reportForm.querySelector('[type="submit"]');
+        submitButton.disabled = true;
+        formStatus.textContent = '';
+
+        try {
+            const response = await fetch('/api/meldingen', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.fromEntries(new FormData(reportForm)))
+            });
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Melding kon niet worden opgeslagen');
+
+            closeReportDialog();
+            await loadReports();
+        } catch (error) {
+            formStatus.textContent = error.message;
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+
+    loadReports();
+}
+
+initializeDashboard();
     

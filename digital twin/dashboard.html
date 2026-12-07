@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard - Melick &amp; Omgeving</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="dashboard.css">
+
 </head>
 <body>
 
 <header>
   <span class="logo">M</span>
   <input type="search" aria-label="Zoeken" placeholder="Search | locations, streets, etc...">
-  <div>
-    <a class="button" href="{{ url_for('home') }}">Terug naar Kaart</a>
-    <button class="black">Nieuwe Melding Doen</button>
+  <div class="header-actions">
+    <a class="button" href="index.html">Terug naar Kaart</a>
+    <button class="black" id="open-report" type="button">Nieuwe Melding Doen</button>
   </div>
 </header>
 
 <main>
   <div class="row">
     <h1>Dashboard - Melick &amp; Omgeving</h1>
-    <label>Filter op wijk: <select><option>Alle wijken</option></select></label>
+    <label class="wijk-filter">Filter op wijk: <select><option>Alle wijken</option></select></label>
   </div>
 
   <nav>
@@ -33,20 +34,22 @@
     <section class="card" id="meldingen">
       <h2>Meldingen &amp; Rapportages</h2>
       <div class="filters">
-        <label>Type <select><option>Selecteer…</option></select></label>
-        <label>Status <select><option>Selecteer…</option></select></label>
-        <label>Prioriteit <select><option>Selecteer…</option></select></label>
+        <label>Type <select id="filter-type"><option value="">Alle typen</option><option>Melding</option><option>Rapportage</option><option>Voorziening</option></select></label>
+        <label>Status <select id="filter-status"><option value="">Alle statussen</option><option>Nieuw</option><option>In behandeling</option><option>Afgerond</option></select></label>
+        <label>Prioriteit <select id="filter-priority"><option value="">Alle prioriteiten</option><option>Laag</option><option>Normaal</option><option>Hoog</option><option>Urgent</option></select></label>
       </div>
-      <div class="row"><span>Lokale meldingen</span><span>Actieve meldingen: —</span></div>
-      <div class="empty">Geen meldingen</div>
+      <div class="row"><span>Lokale meldingen</span><span id="active-report-count">Actieve meldingen: —</span></div>
+      <div id="report-list" class="report-list">
+        <div class="empty">Meldingen laden...</div>
+        </div>
     </section>
 
     <div class="column" id="statistieken">
       <section class="card"><h2>Voorzieningen per Categorie</h2><div class="empty">Geen gegevens</div></section>
       <section class="card"><h2>Geluidsmetingen &amp; Milieu</h2><div class="empty">Geen gegevens</div></section>
-      <section class="card"><h2>Lokale Initiatieven</h2><div class="number">— actief</div></section>
-      <section class="card"><h2>Routenetwerken</h2><div class="number">— km</div></section>
-      <section class="card"><h2>Gem. Geluidsniveau</h2><div class="number">— dB</div></section>
+      <section class="card"><h2>Lokale Initiatieven</h2><div class="metric"><div class="number">—</div><div class="metric-label">Actieve initiatieven</div></div></section>
+      <section class="card"><h2>Routenetwerken</h2><div class="metric"><div class="number">— km</div><div class="metric-label">Totale routeafstand</div></div></section>
+        <section class="card"><h2>Gem. Geluidsniveau</h2><div class="metric"><div class="number">— dB</div><div class="metric-label">Recent gemeten</div></div></section>
     </div>
 
     <div class="column" id="wijken">
@@ -54,16 +57,64 @@
       <section class="card"><h2>Historisch AEZEL Erfgoed</h2><div class="empty">Geen afbeelding of tekst</div></section>
       <section class="card">
         <h2>Gemeenschap &amp; Verbindingen</h2>
-        <div class="row">
-          <div><div class="number">—</div>Aantal verenigingen</div>
-          <div><div class="number">—</div>Publieke diensten</div>
+        <div class="community-stats">
+          <div><div class="number">—</div><div class="metric-label">Aantal verenigingen</div></div>
+          <div><div class="number">—</div><div class="metric-label">Publieke diensten</div></div>
         </div>
       </section>
     </div>
   </div>
 </main>
 
-<footer>Gilde Opleidingen | Gilde DevOps Solutions |</footer>
+<dialog class="report-dialog" id="report-dialog">
+  <div class="report-dialog-header">
+    <h2>Nieuwe melding</h2>
+    <button class="dialog-close" id="close-report" type="button" aria-label="Sluiten">&times;</button>
+  </div>
+  <form class="report-form" id="report-form">
+    <label class="full-width">Titel
+      <input name="title" required maxlength="120" placeholder="Omschrijf de melding">
+    </label>
+    <label>Type
+      <select name="type" required>
+        <option value="Melding">Melding</option>
+        <option value="Rapportage">Rapportage</option>
+        <option value="Voorziening">Voorziening</option>
+      </select>
+    </label>
+    <label>Status
+      <select name="status" required>
+        <option value="Nieuw">Nieuw</option>
+        <option value="In behandeling">In behandeling</option>
+        <option value="Afgerond">Afgerond</option>
+      </select>
+    </label>
+    <label>Prioriteit
+      <select name="priority" required>
+        <option value="Laag">Laag</option>
+        <option value="Normaal" selected>Normaal</option>
+        <option value="Hoog">Hoog</option>
+        <option value="Urgent">Urgent</option>
+      </select>
+    </label>
+    <label>Locatie
+      <input name="location" maxlength="160" placeholder="Straat, wijk of locatie">
+    </label>
+    <label class="full-width">Beschrijving
+      <textarea id="report-description" name="description" required maxlength="2000" placeholder="Beschrijf wat er is gebeurd"></textarea>
+      <span class="textarea-meta"><span id="description-count">0</span>/2000</span>
+    </label>
+    <div class="form-status" id="form-status" role="status"></div>
+    <div class="form-actions">
+      <button id="cancel-report" type="button">Annuleren</button>
+      <button class="black" type="submit">Melding opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>Gilde Opleidingen | Gilde DevOps Solutions</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
 
 </body>
 </html>
