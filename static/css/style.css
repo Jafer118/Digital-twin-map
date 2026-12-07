@@ -61,12 +61,15 @@
         .report-button {
             margin-left: auto;
             padding: 10px 16px;
+            display: inline-flex;
+            align-items: center;
             border: 0;
             border-radius: 5px;
             background: #111;
             color: #fff;
             font: inherit;
             cursor: pointer;
+            text-decoration: none;
         }
         .left-tabs {
             position: absolute;

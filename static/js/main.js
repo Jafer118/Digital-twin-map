@@ -260,6 +260,14 @@ function initializeDashboard() {
         reportDialog.showModal();
     });
 
+    const pageUrl = new URL(window.location.href);
+    if (pageUrl.searchParams.get('new_report') === '1') {
+        formStatus.textContent = '';
+        reportDialog.showModal();
+        pageUrl.searchParams.delete('new_report');
+        window.history.replaceState({}, '', pageUrl);
+    }
+
     function closeReportDialog() {
         reportDialog.close();
         reportForm.reset();
