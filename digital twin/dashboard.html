@@ -6,42 +6,19 @@
 <title>Dashboard - Melick &amp; Omgeving</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 <style>
-  /* Pop-up stijl / modal */
+
+  
   .modal {
-    position: fixed;
-    z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
-    display: none;
-    align-items: center;
-    justify-content: center;
+    position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); display: none; align-items: center; justify-content: center;
   }
   .modal-content {
-    background-color: #fff;
-    padding: 2rem;
-    border-radius: 8px;
-    width: 450px;
-    max-width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
-    position: relative;
+    background-color: #fff; padding: 2rem; border-radius: 8px; width: 450px;
+    max-width: 90%; max-height: 90vh; overflow-y: auto; position: relative;
     box-shadow: 0 4px 10px rgba(0,0,0,0.3);
   }
-  .close-btn {
-    position: absolute;
-    right: 15px;
-    top: 10px;
-    font-size: 24px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #333;
-  }
-  .close-btn:hover {
-    color: #000;
-  }
+  .close-btn { position: absolute; right: 15px; top: 10px; font-size: 24px; font-weight: bold; cursor: pointer; color: #333; }
+  .close-btn:hover { color: #000; }
 </style>
 </head>
 <body>
@@ -70,17 +47,42 @@
   <div class="grid">
     <section class="card" id="meldingen">
       <h2>Meldingen &amp; Rapportages</h2>
+      
+      <!-- Werkende filters bovenin -->
       <div class="filters">
-        <label>Type <select><option>Selecteer…</option></select></label>
-        <label>Status <select><option>Selecteer…</option></select></label>
-        <label>Prioriteit <select><option>Selecteer…</option></select></label>
+        <label>Type 
+          <select id="filter-type">
+            <option value="">Alle types</option>
+            <option value="Openbaar groen">Openbaar groen</option>
+            <option value="Wegen en paden">Wegen en paden</option>
+            <option value="Verlichting">Verlichting</option>
+            <option value="Afval">Afval</option>
+          </select>
+        </label>
+        <label>Status 
+          <select id="filter-status">
+            <option value="">Alle statussen</option>
+            <option value="Nieuw">Nieuw</option>
+            <option value="In behandeling">In behandeling</option>
+            <option value="Afgerond">Afgerond</option>
+          </select>
+        </label>
+        <label>Prioriteit 
+          <select id="filter-prioriteit">
+            <option value="">Alle prioriteiten</option>
+            <option value="Laag">Laag</option>
+            <option value="Normaal">Normaal</option>
+            <option value="Hoog">Hoog</option>
+          </select>
+        </label>
       </div>
+
       <div class="row">
         <span>Lokale meldingen</span>
         <span id="aantal-meldingen">Actieve meldingen: —</span>
       </div>
+
       
-      <!-- Hier worden de meldingen dynamisch ingeladen -->
       <div id="meldingen-lijst">
         <div class="empty">Geen meldingen</div>
       </div>
@@ -108,23 +110,20 @@
   </div>
 </main>
 
-<!-- De Pop-up (Modal) voor nieuwe meldingen met extra opties -->
+<!-- Modal Nieuwe Melding -->
 <div id="meldingModal" class="modal">
   <div class="modal-content">
     <span class="close-btn">&times;</span>
     <h2>Nieuwe Melding Maken</h2>
+
     <form action="{{ url_for('melding_opslaan') }}" method="POST">
-      
+
       <div style="margin-bottom: 1rem; margin-top: 1rem;">
-        <label>Titel:<br>
-          <input type="text" name="titel" required style="width: 100%; padding: 0.5rem; margin-top: 0.3rem;">
-        </label>
+        <label>Titel:<br><input type="text" name="titel" required style="width: 100%; padding: 0.5rem; margin-top: 0.3rem;"></label>
       </div>
 
       <div style="margin-bottom: 1rem;">
-        <label>Beschrijving:<br>
-          <textarea name="beschrijving" rows="3" required style="width: 100%; padding: 0.5rem; margin-top: 0.3rem;"></textarea>
-        </label>
+        <label>Beschrijving:<br><textarea name="beschrijving" rows="3" required style="width: 100%; padding: 0.5rem; margin-top: 0.3rem;"></textarea></label>
       </div>
 
       <div style="margin-bottom: 1rem;">
@@ -165,7 +164,7 @@
 
 <footer>Gilde Opleidingen | Gilde DevOps Solutions |</footer>
 
-<!-- Gelinkt JavaScript bestand -->
+
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
 </body>
