@@ -30,15 +30,19 @@
   </nav>
 
   <div class="grid">
-    <section class="card" id="meldingen">
+   <section class="card" id="meldingen">
       <h2>Meldingen &amp; Rapportages</h2>
       <div class="filters">
         <label>Type <select><option>Selecteer…</option></select></label>
         <label>Status <select><option>Selecteer…</option></select></label>
         <label>Prioriteit <select><option>Selecteer…</option></select></label>
       </div>
-      <div class="row"><span>Lokale meldingen</span><span>Actieve meldingen: —</span></div>
-      <div class="empty">Geen meldingen</div>
+      <div class="row"><span>Lokale meldingen</span><span id="aantal-meldingen">Actieve meldingen: —</span></div>
+
+      <!-- Hier komen straks de meldingen te staan -->
+      <div id="meldingen-lijst">
+        <div class="empty">Geen meldingen</div>
+      </div>
     </section>
 
     <div class="column" id="statistieken">
