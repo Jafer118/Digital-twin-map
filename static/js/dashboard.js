@@ -14,8 +14,8 @@ document.addEventListener('DOMContentLoaded', function() {
   };
 
   let alleMeldingen = [];
-
   
+
   function renderLijst() {
     const lijstContainer = document.getElementById('meldingen-lijst');
     const tellerSpan = document.getElementById('aantal-meldingen');
@@ -26,16 +26,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
     const gefilterd = alleMeldingen.filter(m => {
-  
-        const matchType = filterType === "" || m.type === filterType;
+      const matchType = filterType === "" || m.type === filterType;
       const matchPrioriteit = filterPrioriteit === "" || m.prioriteit === filterPrioriteit;
       
       let matchStatus = true;
       if (filterStatus !== "") {
-        // Als de gebruiker specifiek filtert op een status
+
         matchStatus = (m.status === filterStatus);
       } else {
-        // Standaard: verberg afgeronde meldingen zodat ze "weg zijn" uit de actieve lijst
+        // Standaard verbergen we afgeronde meldingen uit de actieve lijst
         matchStatus = (m.status !== 'Afgerond');
       }
 
@@ -54,18 +53,30 @@ document.addEventListener('DOMContentLoaded', function() {
           const itemDiv = document.createElement('div');
           itemDiv.style.cssText = "background: #f9f9f9; padding: 12px; margin-top: 10px; border-radius: 5px; border-left: 4px solid #000;";
           
-          let statusKleur = m.status === 'Afgerond' ? 'color: #28a745; font-weight: bold;' : 'color: #d9534f; font-weight: bold;';
+          let statusKleur = m.status === 'Afgerond' ? 'color: #28a745; font-weight: bold;' : (m.status === 'In behandeling' ? 'color: #f0ad4e; font-weight: bold;' : 'color: #d9534f; font-weight: bold;');
 
-
-          let afrondKnopHTML = '';
+          let actieKnoppenHTML = '';
           if (m.status !== 'Afgerond' && m.id) {
-            afrondKnopHTML = `
-              <form action="/meldingen/afronden/${m.id}" method="POST" style="margin-top: 8px;">
+            actieKnoppenHTML += `<div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;">`;
+            
+            if (m.status === 'Nieuw') {
+              actieKnoppenHTML += `
+                <form action="/meldingen/behandeling/${m.id}" method="POST">
+                  <button type="submit" style="background: #f0ad4e; color: white; border: none; padding: 4px 10px; border-radius: 3px; cursor: pointer; font-size: 0.8rem;">
+                    ⏳ Zet in behandeling
+                  </button>
+                </form>
+              `;
+            }
+
+            actieKnoppenHTML += `
+              <form action="/meldingen/afronden/${m.id}" method="POST">
                 <button type="submit" style="background: #28a745; color: white; border: none; padding: 4px 10px; border-radius: 3px; cursor: pointer; font-size: 0.8rem;">
                   ✓ Markeer als Afgerond
                 </button>
               </form>
             `;
+            actieKnoppenHTML += `</div>`;
           }
 
           itemDiv.innerHTML = `
@@ -77,12 +88,12 @@ document.addEventListener('DOMContentLoaded', function() {
               <span>⚡ <b>Prioriteit:</b> ${m.prioriteit || 'Normaal'}</span>
             </div>
             <small style="color: #888; display: block; margin-top: 5px;">Datum: ${m.datum || 'Onbekend'}</small>
-            ${afrondKnopHTML}
+            ${actieKnoppenHTML}
           `;
           lijstContainer.appendChild(itemDiv);
         });
       } else {
-        lijstContainer.innerHTML = '<div class="empty">Geen actieve meldingen gevonden</div>';
+        lijstContainer.innerHTML = '<div class="empty">Geen meldingen gevonden</div>';
       }
     }
   }

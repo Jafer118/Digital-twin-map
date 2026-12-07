@@ -6,7 +6,6 @@
 <title>Dashboard - Melick &amp; Omgeving</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 <style>
-
   
   .modal {
     position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
@@ -48,7 +47,7 @@
     <section class="card" id="meldingen">
       <h2>Meldingen &amp; Rapportages</h2>
       
-      <!-- Werkende filters bovenin -->
+      <!-- Filters bovenin -->
       <div class="filters">
         <label>Type 
           <select id="filter-type">
@@ -61,7 +60,7 @@
         </label>
         <label>Status 
           <select id="filter-status">
-            <option value="">Alle statussen</option>
+            <option value="">Alle statussen (Actief)</option>
             <option value="Nieuw">Nieuw</option>
             <option value="In behandeling">In behandeling</option>
             <option value="Afgerond">Afgerond</option>
@@ -110,7 +109,7 @@
   </div>
 </main>
 
-<!-- Modal Nieuwe Melding -->
+<!-- Modal voor nieuwe melding -->
 <div id="meldingModal" class="modal">
   <div class="modal-content">
     <span class="close-btn">&times;</span>
@@ -168,4 +167,5 @@
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
 </body>
+
 </html>
