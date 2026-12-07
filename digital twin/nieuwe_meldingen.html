@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <title>Nieuwe Melding</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+    <main style="padding: 2rem;">
+        <h1>Nieuwe Melding Maken</h1>
+        <form action="{{ url_for('melding_opslaan') }}" method="POST">
+            <div style="margin-bottom: 1rem;">
+                <label>Titel:<br>
+                    <input type="text" name="titel" required style="width: 100%; padding: 0.5rem;">
+                </label>
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label>Beschrijving:<br>
+                    <textarea name="beschrijving" rows="4" required style="width: 100%; padding: 0.5rem;"></textarea>
+                </label>
+            </div>
+            <button type="submit" class="button black" style="padding: 0.5rem 1rem;">Melding Opslaan</button>
+        </form>
+        <p style="margin-top: 1rem;"><a href="{{ url_for('dashboard') }}">Terug naar Dashboard</a></p>
+    </main>
+</body>
+</html>
