@@ -21,7 +21,8 @@ if (document.getElementById('map') && window.L) {
         locatie: { naam: 'Locatie', kleur: '#1e88e5' },
         activiteit: { naam: 'Activiteit', kleur: '#43a047' },
         routes: { naam: 'Routes', kleur: '#fb8c00' },
-        voorzieningen: { naam: 'Voorzieningen', kleur: '#00897b' }
+        voorzieningen: { naam: 'Voorzieningen', kleur: '#00897b' },
+        kadaster: { naam: 'Kadaster', kleur: '#5d4037' }
     };
     const legendaEl = document.getElementById('legenda');
     const lagen = {};
@@ -149,23 +150,59 @@ if (document.getElementById('map') && window.L) {
         return 'locatie';
     };
 
+    const haalPuntUitCoords = coords => {
+        if (!Array.isArray(coords)) return null;
+        if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+            return { lat: Number(coords[1]), lng: Number(coords[0]) };
+        }
+        for (const item of coords) {
+            const punt = haalPuntUitCoords(item);
+            if (punt) return punt;
+        }
+        return null;
+    };
+
     const haalCoordinaten = locatie => {
         const center = locatie.center || {};
-        const lat = Number(locatie.latitude ?? locatie.lat ?? center.lat);
-        const lng = Number(locatie.longitude ?? locatie.lng ?? locatie.lon ?? center.lon);
+        let lat = Number(locatie.latitude ?? locatie.lat ?? center.lat);
+        let lng = Number(locatie.longitude ?? locatie.lng ?? locatie.lon ?? center.lon);
+
+        if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && locatie.geometry && locatie.geometry.coordinates) {
+            const punt = haalPuntUitCoords(locatie.geometry.coordinates);
+            if (punt) {
+                lat = punt.lat;
+                lng = punt.lng;
+            }
+        }
         return { lat, lng };
     };
 
     const haalVelden = locatie => {
         const tags = (locatie.tags && typeof locatie.tags === 'object') ? locatie.tags : {};
+        const props = (locatie.properties && typeof locatie.properties === 'object') ? locatie.properties : {};
+
+        const kadastraleNaam = [
+            props.kadastraleGemeenteWaarde || props.kadastraleGemeente || locatie.gemeente,
+            props.sectie || locatie.sectie,
+            props.perceelnummer || locatie.perceelnummer
+        ].filter(Boolean).join(' ');
+
         const naam = String(
-            locatie.naam || locatie.name || tags.name || tags.operator || ''
+            locatie.naam ||
+            locatie.name ||
+            tags.name ||
+            tags.operator ||
+            props.naam ||
+            props.label ||
+            kadastraleNaam ||
+            locatie.identificatie ||
+            ''
         ).trim();
 
-        const straat = tags['addr:street'] || '';
-        const huisnr = tags['addr:housenumber'] || '';
-        const postcode = tags['addr:postcode'] || '';
-        const plaats = tags['addr:city'] || '';
+        const straat = tags['addr:street'] || props.straatnaam || '';
+        const huisnr = tags['addr:housenumber'] || props.huisnummer || '';
+        const postcode = tags['addr:postcode'] || props.postcode || '';
+        const plaats = tags['addr:city'] || props.woonplaats || '';
         const opgebouwdAdres = [straat && `${straat} ${huisnr}`.trim(), postcode, plaats]
             .filter(Boolean)
             .join(', ');
@@ -173,6 +210,9 @@ if (document.getElementById('map') && window.L) {
         const adres = String(
             locatie.adres || locatie.address || opgebouwdAdres || ''
         ).trim();
+
+        const oppervlakte = props.groottePerceel || props.oppervlakte || locatie.oppervlakte_m2;
+        const kadastraleInfo = oppervlakte ? `Oppervlakte: ${oppervlakte} m²` : '';
 
         const info = String(
             locatie.info ||
@@ -183,6 +223,8 @@ if (document.getElementById('map') && window.L) {
             tags.club ||
             tags.leisure ||
             tags.amenity ||
+            props.omschrijving ||
+            kadastraleInfo ||
             ''
         ).trim();
 
@@ -209,7 +251,7 @@ if (document.getElementById('map') && window.L) {
                 return;
             }
 
-            // 4. Teken alleen geldige locaties in kleine batches met een canvas.
+            // 4. Teken alleen geldige locaties in kleine batches met een canvas.[cite: 6]
             const canvasRenderer = L.canvas({ padding: 0.5 });
             let geladen = 0;
             let index = 0;
