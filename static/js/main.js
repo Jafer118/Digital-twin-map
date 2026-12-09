@@ -4,7 +4,7 @@ if (document.getElementById('map') && window.L) {
         maxZoom: 19,
         maxBounds: [[-85, -180], [85, 180]],
         maxBoundsViscosity: 1
-    }).setView([51.1588, 6.0159], 14);
+    }).setView([51.1588, 6.0159], 15);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
@@ -111,7 +111,7 @@ if (document.getElementById('map') && window.L) {
 
     Object.keys(collectieKleuren).forEach(collectie => {
         lagen[collectie] = L.layerGroup();
-        const standaardZichtbaar = collectie !== 'locatie';
+        const standaardZichtbaar = true;
         if (standaardZichtbaar) {
             lagen[collectie].addTo(map);
         }
@@ -232,10 +232,10 @@ if (document.getElementById('map') && window.L) {
             ''
         ).trim();
 
-        const straat = tags['addr:street'] || props.straatnaam || '';
-        const huisnr = tags['addr:housenumber'] || props.huisnummer || '';
-        const postcode = tags['addr:postcode'] || props.postcode || '';
-        const plaats = tags['addr:city'] || props.woonplaats || '';
+        const straat = tags['addr:street'] || props.straatnaam || props.openbare_ruimte_naam || locatie.openbare_ruimte_naam || '';
+        const huisnr = tags['addr:housenumber'] || props.huisnummer || locatie.huisnummer || '';
+        const postcode = tags['addr:postcode'] || props.postcode || locatie.postcode || '';
+        const plaats = tags['addr:city'] || props.woonplaats || props.woonplaats_naam || locatie.woonplaats_naam || '';
         const opgebouwdAdres = [straat && `${straat} ${huisnr}`.trim(), postcode, plaats]
             .filter(Boolean)
             .join(', ');
@@ -244,8 +244,12 @@ if (document.getElementById('map') && window.L) {
             locatie.adres || locatie.address || opgebouwdAdres || ''
         ).trim();
 
-        const oppervlakte = props.groottePerceel || props.oppervlakte || locatie.oppervlakte_m2;
-        const kadastraleInfo = oppervlakte ? `Oppervlakte: ${oppervlakte} m²` : '';
+        const oppervlakte = props.groottePerceel || props.oppervlakte || locatie.oppervlakte_m2 || locatie.oppervlakte;
+        const gebruiksdoel = locatie.gebruiksdoel || props.gebruiksdoel || '';
+        const kadastraleInfo = [
+            gebruiksdoel ? `Gebruiksdoel: ${gebruiksdoel}` : '',
+            oppervlakte ? `Oppervlakte: ${oppervlakte} m²` : ''
+        ].filter(Boolean).join(' | ');
 
         const info = String(
             locatie.info ||
