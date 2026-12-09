@@ -1,5 +1,4 @@
 if (document.getElementById('map') && window.L) {
-    // 1. Initialiseer de kaart gecentreerd op Melick
     const map = L.map('map', {
         minZoom: 0,
         maxZoom: 19,
@@ -7,7 +6,6 @@ if (document.getElementById('map') && window.L) {
         maxBoundsViscosity: 1
     }).setView([51.1588, 6.0159], 14);
 
-    // 2. Voeg de OpenStreetMap achtergrondlaag toe
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         noWrap: true,
@@ -21,7 +19,8 @@ if (document.getElementById('map') && window.L) {
         locatie: { naam: 'Locatie', kleur: '#1e88e5' },
         activiteit: { naam: 'Activiteit', kleur: '#43a047' },
         routes: { naam: 'Routes', kleur: '#fb8c00' },
-        voorzieningen: { naam: 'Voorzieningen', kleur: '#00897b' }
+        voorzieningen: { naam: 'Voorzieningen', kleur: '#00897b' },
+        kadaster: { naam: 'Kadaster', kleur: '#5d4037' }
     };
     const legendaEl = document.getElementById('legenda');
     const lagen = {};
@@ -33,6 +32,8 @@ if (document.getElementById('map') && window.L) {
     ];
 
     function toonDetails(collectie, naam, adres, info) {
+        if (!detailsContentEl) return;
+        detailsContentEl.style.display = '';
         detailsContentEl.replaceChildren();
 
         const heading = document.createElement('div');
@@ -64,12 +65,18 @@ if (document.getElementById('map') && window.L) {
         const term = zoekterm.trim().toLocaleLowerCase();
         if (!term) return;
 
-        const resultaat = zoekbareLocaties.find(item => {
-            const laag = lagen[item.collectie];
-            const zichtbaar = laag ? map.hasLayer(laag) : map.hasLayer(item.marker);
-            return zichtbaar && item.zoektekst.includes(term);
-        });
+        const resultaat = zoekbareLocaties.find(item =>
+            item.zoektekst.includes(term)
+        );
         if (!resultaat) return;
+
+        const laag = lagen[resultaat.collectie];
+        if (laag && !laag.hasLayer(resultaat.marker)) {
+            laag.addLayer(resultaat.marker);
+        }
+        if (laag && !map.hasLayer(laag)) {
+            laag.addTo(map);
+        }
 
         map.setView(resultaat.marker.getLatLng(), Math.max(map.getZoom(), 16));
         resultaat.marker.openPopup();
@@ -92,7 +99,7 @@ if (document.getElementById('map') && window.L) {
     });
 
     const detailsCloseEl = document.querySelector('.details-close');
-    if (detailsCloseEl) {
+    if (detailsCloseEl && detailsContentEl) {
         detailsCloseEl.addEventListener('click', () => {
             detailsContentEl.replaceChildren();
             const message = document.createElement('p');
@@ -103,7 +110,13 @@ if (document.getElementById('map') && window.L) {
     }
 
     Object.keys(collectieKleuren).forEach(collectie => {
-        lagen[collectie] = L.layerGroup().addTo(map);
+        lagen[collectie] = L.layerGroup();
+        const standaardZichtbaar = collectie !== 'locatie';
+        if (standaardZichtbaar) {
+            lagen[collectie].addTo(map);
+        }
+
+        if (!legendaEl) return;
         const config = collectieKleuren[collectie];
         const item = document.createElement('label');
         item.className = 'legenda-item';
@@ -117,7 +130,7 @@ if (document.getElementById('map') && window.L) {
 
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.checked = true;
+        checkbox.checked = standaardZichtbaar;
         checkbox.setAttribute('aria-label', config.naam + ' tonen');
         checkbox.addEventListener('change', () => {
             if (checkbox.checked) {
@@ -136,6 +149,27 @@ if (document.getElementById('map') && window.L) {
         legendaEl.appendChild(item);
     });
 
+    if (!map.getPane('kadasterPane')) {
+        map.createPane('kadasterPane');
+        map.getPane('kadasterPane').style.zIndex = 350;
+    }
+
+    const kadasterWms = L.tileLayer.wms(
+        'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
+        {
+            pane: 'kadasterPane',
+            layers: 'Perceel,OpenbareRuimteNaam',
+            format: 'image/png',
+            transparent: true,
+            version: '1.3.0',
+            maxZoom: 19
+        }
+    );
+
+    if (lagen.kadaster) {
+        lagen.kadaster.addLayer(kadasterWms);
+    }
+
     const bepaalCollectie = locatie => {
         const expliciet = String(
             locatie._collectie || locatie.collection || locatie.collectie || locatie.collectionName || locatie.type || ''
@@ -149,23 +183,59 @@ if (document.getElementById('map') && window.L) {
         return 'locatie';
     };
 
+    const haalPuntUitCoords = coords => {
+        if (!Array.isArray(coords)) return null;
+        if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+            return { lat: Number(coords[1]), lng: Number(coords[0]) };
+        }
+        for (const item of coords) {
+            const punt = haalPuntUitCoords(item);
+            if (punt) return punt;
+        }
+        return null;
+    };
+
     const haalCoordinaten = locatie => {
         const center = locatie.center || {};
-        const lat = Number(locatie.latitude ?? locatie.lat ?? center.lat);
-        const lng = Number(locatie.longitude ?? locatie.lng ?? locatie.lon ?? center.lon);
+        let lat = Number(locatie.latitude ?? locatie.lat ?? center.lat);
+        let lng = Number(locatie.longitude ?? locatie.lng ?? locatie.lon ?? center.lon);
+
+        if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && locatie.geometry && locatie.geometry.coordinates) {
+            const punt = haalPuntUitCoords(locatie.geometry.coordinates);
+            if (punt) {
+                lat = punt.lat;
+                lng = punt.lng;
+            }
+        }
         return { lat, lng };
     };
 
     const haalVelden = locatie => {
         const tags = (locatie.tags && typeof locatie.tags === 'object') ? locatie.tags : {};
+        const props = (locatie.properties && typeof locatie.properties === 'object') ? locatie.properties : {};
+
+        const kadastraleNaam = [
+            props.kadastraleGemeenteWaarde || props.kadastraleGemeente || locatie.gemeente,
+            props.sectie || locatie.sectie,
+            props.perceelnummer || locatie.perceelnummer
+        ].filter(Boolean).join(' ');
+
         const naam = String(
-            locatie.naam || locatie.name || tags.name || tags.operator || ''
+            locatie.naam ||
+            locatie.name ||
+            tags.name ||
+            tags.operator ||
+            props.naam ||
+            props.label ||
+            kadastraleNaam ||
+            locatie.identificatie ||
+            ''
         ).trim();
 
-        const straat = tags['addr:street'] || '';
-        const huisnr = tags['addr:housenumber'] || '';
-        const postcode = tags['addr:postcode'] || '';
-        const plaats = tags['addr:city'] || '';
+        const straat = tags['addr:street'] || props.straatnaam || '';
+        const huisnr = tags['addr:housenumber'] || props.huisnummer || '';
+        const postcode = tags['addr:postcode'] || props.postcode || '';
+        const plaats = tags['addr:city'] || props.woonplaats || '';
         const opgebouwdAdres = [straat && `${straat} ${huisnr}`.trim(), postcode, plaats]
             .filter(Boolean)
             .join(', ');
@@ -173,6 +243,9 @@ if (document.getElementById('map') && window.L) {
         const adres = String(
             locatie.adres || locatie.address || opgebouwdAdres || ''
         ).trim();
+
+        const oppervlakte = props.groottePerceel || props.oppervlakte || locatie.oppervlakte_m2;
+        const kadastraleInfo = oppervlakte ? `Oppervlakte: ${oppervlakte} m²` : '';
 
         const info = String(
             locatie.info ||
@@ -183,33 +256,32 @@ if (document.getElementById('map') && window.L) {
             tags.club ||
             tags.leisure ||
             tags.amenity ||
+            props.omschrijving ||
+            kadastraleInfo ||
             ''
         ).trim();
 
         return { naam, adres, info };
     };
 
-    // 3. Haal alle kaartdata op via Flask API (met fallback naar /api/locaties)
-    fetch('/api/kaartdata')
-        .then(response => {
-            if (response.status === 404) {
-                return fetch('/api/locaties');
-            }
-            return response;
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
-            }
-            return response.json();
-        })
+    async function laadKaartData() {
+        let response = await fetch('/api/kaartdata');
+        if (!response.ok) {
+            response = await fetch('/api/locaties');
+        }
+        if (!response.ok) {
+            throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
+        }
+        return response.json();
+    }
+
+    laadKaartData()
         .then(data => {
             if (!Array.isArray(data) || data.length === 0) {
                 if (meldingEl) meldingEl.innerText = "Geen locaties gevonden in de database.";
                 return;
             }
 
-            // 4. Teken alleen geldige locaties in kleine batches met een canvas.
             const canvasRenderer = L.canvas({ padding: 0.5 });
             let geladen = 0;
             let index = 0;
@@ -226,25 +298,22 @@ if (document.getElementById('map') && window.L) {
                     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
                         continue;
                     }
-                    if (!naam && !adres && !info) {
-                        continue;
-                    }
 
                     const collectie = bepaalCollectie(locatie);
                     const kleur = (collectieKleuren[collectie] || { kleur: '#757575' }).kleur;
                     const marker = L.circleMarker([lat, lng], {
                         renderer: canvasRenderer,
-                        radius: 7,
+                        radius: 8,
                         color: kleur,
                         weight: 2,
                         fillColor: kleur,
-                        fillOpacity: 0.9,
-                        bubblingMouseEvents: false
+                        fillOpacity: 0.9
                     });
 
                     marker.addTo(lagen[collectie]);
 
-                    let popupTekst = naam ? `<b>${naam}</b>` : '<b>Locatie</b>';
+                    const titel = naam || 'Locatie';
+                    let popupTekst = `<b>${titel}</b>`;
                     if (adres) {
                         popupTekst += `<br>${adres}`;
                     }
@@ -253,16 +322,17 @@ if (document.getElementById('map') && window.L) {
                     }
                     marker.bindPopup(popupTekst);
                     marker.on('click', () => {
-                        toonDetails(collectie, naam, adres, info);
+                        marker.openPopup();
+                        toonDetails(collectie, titel, adres, info);
                     });
                     zoekbareLocaties.push({
                         marker: marker,
                         collectie: collectie,
                         locatie: locatie,
-                        naam: naam,
+                        naam: titel,
                         adres: adres,
                         info: info,
-                        zoektekst: [naam, adres, info, locatie.categorie || '', collectie]
+                        zoektekst: [titel, adres, info, locatie.categorie || '', collectie]
                             .join(' ')
                             .toLocaleLowerCase()
                     });
