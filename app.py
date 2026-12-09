@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request
 import sqlite3
 
 
@@ -47,6 +47,16 @@ def index():
 @app.route("/dashboard")
 def dashboard():
     return render_template("dashboard.html")
+
+
+@app.route("/meldingen")
+def meldingen():
+    return render_template("dashboard.html")
+
+
+@app.route("/")
+def home():
+    return render_template("index.html")
 
 
 @app.route("/api/meldingen", methods=["GET", "POST"])
@@ -101,6 +111,77 @@ def reports():
 @app.route("/api/locaties")
 def locations():
     return jsonify([])
+
+
+@app.route("/api/kaartdata")
+def kaartdata():
+    return jsonify([])
+
+
+@app.route("/meldingen", methods=["POST"])
+def melding_opslaan():
+    data = request.form
+    payload = {
+        "title": data.get("titel", ""),
+        "type": data.get("type", ""),
+        "status": data.get("status", ""),
+        "priority": data.get("prioriteit", ""),
+        "location": "",
+        "description": data.get("beschrijving", ""),
+    }
+
+    allowed_types = {"Melding", "Rapportage", "Voorziening",
+                     "Openbaar groen", "Wegen en paden", "Verlichting", "Afval"}
+    allowed_statuses = {"Nieuw", "In behandeling", "Afgerond"}
+    allowed_priorities = {"Laag", "Normaal", "Hoog", "Urgent"}
+
+    if any(not str(payload[field]).strip() for field in
+           ("title", "type", "status", "priority", "description")):
+        return "Vul alle verplichte velden in.", 400
+    if payload["type"] not in allowed_types:
+        return "Ongeldig type.", 400
+    if payload["status"] not in allowed_statuses:
+        return "Ongeldige status.", 400
+    if payload["priority"] not in allowed_priorities:
+        return "Ongeldige prioriteit.", 400
+
+    with get_db() as connection:
+        connection.execute(
+            """
+            INSERT INTO meldingen (title, type, status, priority, location, description)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                payload["title"].strip(),
+                payload["type"],
+                payload["status"],
+                payload["priority"],
+                payload["location"],
+                payload["description"].strip(),
+            ),
+        )
+
+    return redirect("/dashboard")
+
+
+@app.route("/meldingen/behandeling/<int:melding_id>", methods=["POST"])
+def melding_in_behandeling(melding_id):
+    with get_db() as connection:
+        connection.execute(
+            "UPDATE meldingen SET status = 'In behandeling' WHERE id = ?",
+            (melding_id,),
+        )
+    return redirect("/dashboard")
+
+
+@app.route("/meldingen/afronden/<int:melding_id>", methods=["POST"])
+def melding_afgerond(melding_id):
+    with get_db() as connection:
+        connection.execute(
+            "UPDATE meldingen SET status = 'Afgerond' WHERE id = ?",
+            (melding_id,),
+        )
+    return redirect("/dashboard")
 
 
 init_db()
