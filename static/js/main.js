@@ -66,12 +66,18 @@ if (document.getElementById('map') && window.L) {
         const term = zoekterm.trim().toLocaleLowerCase();
         if (!term) return;
 
-        const resultaat = zoekbareLocaties.find(item => {
-            const laag = lagen[item.collectie];
-            const zichtbaar = laag ? map.hasLayer(laag) : map.hasLayer(item.marker);
-            return zichtbaar && item.zoektekst.includes(term);
-        });
+        const resultaat = zoekbareLocaties.find(item =>
+            item.zoektekst.includes(term)
+        );
         if (!resultaat) return;
+
+        const laag = lagen[resultaat.collectie];
+        if (laag && !laag.hasLayer(resultaat.marker)) {
+            laag.addLayer(resultaat.marker);
+        }
+        if (laag && !map.hasLayer(laag)) {
+            laag.addTo(map);
+        }
 
         map.setView(resultaat.marker.getLatLng(), Math.max(map.getZoom(), 16));
         resultaat.marker.openPopup();
@@ -105,7 +111,13 @@ if (document.getElementById('map') && window.L) {
     }
 
     Object.keys(collectieKleuren).forEach(collectie => {
-        lagen[collectie] = L.layerGroup().addTo(map);
+        lagen[collectie] = L.layerGroup();
+        // 'locatie' standaard uit laten zodat de kaart rustig blijft net als Google Maps
+        const standaardZichtbaar = collectie !== 'locatie';
+        if (standaardZichtbaar) {
+            lagen[collectie].addTo(map);
+        }
+
         if (!legendaEl) return;
         const config = collectieKleuren[collectie];
         const item = document.createElement('label');
@@ -120,7 +132,7 @@ if (document.getElementById('map') && window.L) {
 
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.checked = true;
+        checkbox.checked = standaardZichtbaar;
         checkbox.setAttribute('aria-label', config.naam + ' tonen');
         checkbox.addEventListener('change', () => {
             if (checkbox.checked) {
