@@ -484,3 +484,16 @@ function initializeDashboard() {
 }
 
 initializeDashboard();
+
+const kadasterWms = L.tileLayer.wms(
+    'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
+    {
+        layers: 'Perceel,OpenbareRuimteNaam',
+        format: 'image/png',
+        transparent: true,
+        version: '1.3.0',
+        maxZoom: 19
+    }
+);
+
+lagen.kadaster = L.layerGroup([kadasterWms]).addTo(map);
