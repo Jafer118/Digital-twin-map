@@ -49,6 +49,11 @@ def dashboard():
     return render_template("dashboard.html")
 
 
+@app.route("/stats")
+def stats():
+    return render_template("stats.html")
+
+
 @app.route("/api/meldingen", methods=["GET", "POST"])
 def reports():
     if request.method == "GET":
