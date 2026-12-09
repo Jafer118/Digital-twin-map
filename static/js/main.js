@@ -34,6 +34,7 @@ if (document.getElementById('map') && window.L) {
     ];
 
     function toonDetails(collectie, naam, adres, info) {
+        if (!detailsContentEl) return;
         detailsContentEl.replaceChildren();
 
         const heading = document.createElement('div');
@@ -93,7 +94,7 @@ if (document.getElementById('map') && window.L) {
     });
 
     const detailsCloseEl = document.querySelector('.details-close');
-    if (detailsCloseEl) {
+    if (detailsCloseEl && detailsContentEl) {
         detailsCloseEl.addEventListener('click', () => {
             detailsContentEl.replaceChildren();
             const message = document.createElement('p');
@@ -105,6 +106,7 @@ if (document.getElementById('map') && window.L) {
 
     Object.keys(collectieKleuren).forEach(collectie => {
         lagen[collectie] = L.layerGroup().addTo(map);
+        if (!legendaEl) return;
         const config = collectieKleuren[collectie];
         const item = document.createElement('label');
         item.className = 'legenda-item';
@@ -137,70 +139,27 @@ if (document.getElementById('map') && window.L) {
         legendaEl.appendChild(item);
     });
 
+    // Kadastrale WMS-laag binnen het map-blok toevoegen
     if (!map.getPane('kadasterPane')) {
         map.createPane('kadasterPane');
         map.getPane('kadasterPane').style.zIndex = 350;
     }
 
-    function voegWmsBronToe(bron) {
-        if (!bron || String(bron.type || '').toLowerCase() !== 'wms' || !bron.url) {
-            return;
+    const kadasterWms = L.tileLayer.wms(
+        'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
+        {
+            pane: 'kadasterPane',
+            layers: 'Perceel,OpenbareRuimteNaam',
+            format: 'image/png',
+            transparent: true,
+            version: '1.3.0',
+            maxZoom: 19
         }
+    );
 
-        const collectie = String(bron.collectie || 'kadaster').trim().toLowerCase();
-        if (!lagen[collectie]) {
-            lagen[collectie] = L.layerGroup().addTo(map);
-        }
-
-        const lagenParam = Array.isArray(bron.layers)
-            ? bron.layers.join(',')
-            : String(bron.layers || 'Perceel,OpenbareRuimteNaam');
-
-        const wmsLayer = L.tileLayer.wms(bron.url, {
-            pane: collectie === 'kadaster' ? 'kadasterPane' : 'overlayPane',
-            layers: lagenParam,
-            format: bron.format || 'image/png',
-            transparent: bron.transparent !== undefined ? bron.transparent : true,
-            version: bron.version || '1.3.0',
-            maxZoom: bron.maxZoom || 19
-        });
-
-        lagen[collectie].addLayer(wmsLayer);
+    if (lagen.kadaster) {
+        lagen.kadaster.addLayer(kadasterWms);
     }
-
-    // Standaard kadastrale WMS-bron + eventuele WMS-bronnen uit /api/bronnen of OPENBARE_BRONNEN
-    const standaardKadasterBron = {
-        naam: 'Kadastrale Kaart (Melick)',
-        url: 'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
-        collectie: 'kadaster',
-        layers: 'Perceel,OpenbareRuimteNaam',
-        type: 'wms'
-    };
-
-    const verwerkteWmsUrls = new Set();
-    function registreerWmsBron(bron) {
-        if (!bron || String(bron.type || '').toLowerCase() !== 'wms' || !bron.url) return;
-        const sleutel = `${bron.url}|${Array.isArray(bron.layers) ? bron.layers.join(',') : (bron.layers || '')}`;
-        if (verwerkteWmsUrls.has(sleutel)) return;
-        verwerkteWmsUrls.add(sleutel);
-        voegWmsBronToe(bron);
-    }
-
-    registreerWmsBron(standaardKadasterBron);
-
-    if (Array.isArray(window.OPENBARE_BRONNEN)) {
-        window.OPENBARE_BRONNEN.forEach(registreerWmsBron);
-    }
-
-    fetch('/api/bronnen')
-        .then(res => (res.ok ? res.json() : null))
-        .then(bronnen => {
-            if (!Array.isArray(bronnen)) return;
-            bronnen.forEach(registreerWmsBron);
-        })
-        .catch(() => {
-            // /api/bronnen is optioneel als OPENBARE_BRONNEN al is geladen
-        });
 
     const bepaalCollectie = locatie => {
         const expliciet = String(
@@ -327,11 +286,6 @@ if (document.getElementById('map') && window.L) {
 
                 for (; index < batchEinde; index++) {
                     const locatie = data[index];
-                    if (locatie && locatie.type === 'wms') {
-                        registreerWmsBron(locatie);
-                        continue;
-                    }
-
                     const { lat, lng } = haalCoordinaten(locatie);
                     const { naam, adres, info } = haalVelden(locatie);
 
