@@ -34,6 +34,7 @@ if (document.getElementById('map') && window.L) {
     ];
 
     function toonDetails(collectie, naam, adres, info) {
+        if (!detailsContentEl) return;
         detailsContentEl.replaceChildren();
 
         const heading = document.createElement('div');
@@ -93,7 +94,7 @@ if (document.getElementById('map') && window.L) {
     });
 
     const detailsCloseEl = document.querySelector('.details-close');
-    if (detailsCloseEl) {
+    if (detailsCloseEl && detailsContentEl) {
         detailsCloseEl.addEventListener('click', () => {
             detailsContentEl.replaceChildren();
             const message = document.createElement('p');
@@ -105,6 +106,7 @@ if (document.getElementById('map') && window.L) {
 
     Object.keys(collectieKleuren).forEach(collectie => {
         lagen[collectie] = L.layerGroup().addTo(map);
+        if (!legendaEl) return;
         const config = collectieKleuren[collectie];
         const item = document.createElement('label');
         item.className = 'legenda-item';
@@ -136,6 +138,28 @@ if (document.getElementById('map') && window.L) {
         item.append(kleur, naam, checkbox, schakelaar);
         legendaEl.appendChild(item);
     });
+
+    // Kadastrale WMS-laag binnen het map-blok toevoegen
+    if (!map.getPane('kadasterPane')) {
+        map.createPane('kadasterPane');
+        map.getPane('kadasterPane').style.zIndex = 350;
+    }
+
+    const kadasterWms = L.tileLayer.wms(
+        'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
+        {
+            pane: 'kadasterPane',
+            layers: 'Perceel,OpenbareRuimteNaam',
+            format: 'image/png',
+            transparent: true,
+            version: '1.3.0',
+            maxZoom: 19
+        }
+    );
+
+    if (lagen.kadaster) {
+        lagen.kadaster.addLayer(kadasterWms);
+    }
 
     const bepaalCollectie = locatie => {
         const expliciet = String(
@@ -251,7 +275,7 @@ if (document.getElementById('map') && window.L) {
                 return;
             }
 
-            // 4. Teken alleen geldige locaties in kleine batches met een canvas.[cite: 6]
+            // 4. Teken alleen geldige locaties in kleine batches met een canvas.
             const canvasRenderer = L.canvas({ padding: 0.5 });
             let geladen = 0;
             let index = 0;
