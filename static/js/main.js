@@ -137,6 +137,71 @@ if (document.getElementById('map') && window.L) {
         legendaEl.appendChild(item);
     });
 
+    if (!map.getPane('kadasterPane')) {
+        map.createPane('kadasterPane');
+        map.getPane('kadasterPane').style.zIndex = 350;
+    }
+
+    function voegWmsBronToe(bron) {
+        if (!bron || String(bron.type || '').toLowerCase() !== 'wms' || !bron.url) {
+            return;
+        }
+
+        const collectie = String(bron.collectie || 'kadaster').trim().toLowerCase();
+        if (!lagen[collectie]) {
+            lagen[collectie] = L.layerGroup().addTo(map);
+        }
+
+        const lagenParam = Array.isArray(bron.layers)
+            ? bron.layers.join(',')
+            : String(bron.layers || 'Perceel,OpenbareRuimteNaam');
+
+        const wmsLayer = L.tileLayer.wms(bron.url, {
+            pane: collectie === 'kadaster' ? 'kadasterPane' : 'overlayPane',
+            layers: lagenParam,
+            format: bron.format || 'image/png',
+            transparent: bron.transparent !== undefined ? bron.transparent : true,
+            version: bron.version || '1.3.0',
+            maxZoom: bron.maxZoom || 19
+        });
+
+        lagen[collectie].addLayer(wmsLayer);
+    }
+
+    // Standaard kadastrale WMS-bron + eventuele WMS-bronnen uit /api/bronnen of OPENBARE_BRONNEN
+    const standaardKadasterBron = {
+        naam: 'Kadastrale Kaart (Melick)',
+        url: 'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
+        collectie: 'kadaster',
+        layers: 'Perceel,OpenbareRuimteNaam',
+        type: 'wms'
+    };
+
+    const verwerkteWmsUrls = new Set();
+    function registreerWmsBron(bron) {
+        if (!bron || String(bron.type || '').toLowerCase() !== 'wms' || !bron.url) return;
+        const sleutel = `${bron.url}|${Array.isArray(bron.layers) ? bron.layers.join(',') : (bron.layers || '')}`;
+        if (verwerkteWmsUrls.has(sleutel)) return;
+        verwerkteWmsUrls.add(sleutel);
+        voegWmsBronToe(bron);
+    }
+
+    registreerWmsBron(standaardKadasterBron);
+
+    if (Array.isArray(window.OPENBARE_BRONNEN)) {
+        window.OPENBARE_BRONNEN.forEach(registreerWmsBron);
+    }
+
+    fetch('/api/bronnen')
+        .then(res => (res.ok ? res.json() : null))
+        .then(bronnen => {
+            if (!Array.isArray(bronnen)) return;
+            bronnen.forEach(registreerWmsBron);
+        })
+        .catch(() => {
+            // /api/bronnen is optioneel als OPENBARE_BRONNEN al is geladen
+        });
+
     const bepaalCollectie = locatie => {
         const expliciet = String(
             locatie._collectie || locatie.collection || locatie.collectie || locatie.collectionName || locatie.type || ''
@@ -251,7 +316,7 @@ if (document.getElementById('map') && window.L) {
                 return;
             }
 
-            // 4. Teken alleen geldige locaties in kleine batches met een canvas.[cite: 6]
+            // 4. Teken alleen geldige locaties in kleine batches met een canvas.
             const canvasRenderer = L.canvas({ padding: 0.5 });
             let geladen = 0;
             let index = 0;
@@ -262,6 +327,11 @@ if (document.getElementById('map') && window.L) {
 
                 for (; index < batchEinde; index++) {
                     const locatie = data[index];
+                    if (locatie && locatie.type === 'wms') {
+                        registreerWmsBron(locatie);
+                        continue;
+                    }
+
                     const { lat, lng } = haalCoordinaten(locatie);
                     const { naam, adres, info } = haalVelden(locatie);
 
@@ -484,16 +554,3 @@ function initializeDashboard() {
 }
 
 initializeDashboard();
-
-const kadasterWms = L.tileLayer.wms(
-    'https://service.pdok.nl/kadaster/brk-kadastrale-kaart/wms/v5_0',
-    {
-        layers: 'Perceel,OpenbareRuimteNaam',
-        format: 'image/png',
-        transparent: true,
-        version: '1.3.0',
-        maxZoom: 19
-    }
-);
-
-lagen.kadaster = L.layerGroup([kadasterWms]).addTo(map);
