@@ -1,13 +1,11 @@
 if (document.getElementById('map') && window.L) {
-    // 1. Initialiseer de kaart gecentreerd op Melick
     const map = L.map('map', {
         minZoom: 0,
         maxZoom: 19,
         maxBounds: [[-85, -180], [85, 180]],
         maxBoundsViscosity: 1
-    }).setView([51.1588, 6.0159], 14);
+    }).setView([51.1588, 6.0159], 15);
 
-    // 2. Voeg de OpenStreetMap achtergrondlaag toe
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         noWrap: true,
@@ -35,6 +33,7 @@ if (document.getElementById('map') && window.L) {
 
     function toonDetails(collectie, naam, adres, info) {
         if (!detailsContentEl) return;
+        detailsContentEl.style.display = '';
         detailsContentEl.replaceChildren();
 
         const heading = document.createElement('div');
@@ -112,8 +111,7 @@ if (document.getElementById('map') && window.L) {
 
     Object.keys(collectieKleuren).forEach(collectie => {
         lagen[collectie] = L.layerGroup();
-        // 'locatie' standaard uit laten zodat de kaart rustig blijft net als Google Maps
-        const standaardZichtbaar = collectie !== 'locatie';
+        const standaardZichtbaar = true;
         if (standaardZichtbaar) {
             lagen[collectie].addTo(map);
         }
@@ -151,7 +149,6 @@ if (document.getElementById('map') && window.L) {
         legendaEl.appendChild(item);
     });
 
-    // Kadastrale WMS-laag binnen het map-blok toevoegen
     if (!map.getPane('kadasterPane')) {
         map.createPane('kadasterPane');
         map.getPane('kadasterPane').style.zIndex = 350;
@@ -235,10 +232,10 @@ if (document.getElementById('map') && window.L) {
             ''
         ).trim();
 
-        const straat = tags['addr:street'] || props.straatnaam || '';
-        const huisnr = tags['addr:housenumber'] || props.huisnummer || '';
-        const postcode = tags['addr:postcode'] || props.postcode || '';
-        const plaats = tags['addr:city'] || props.woonplaats || '';
+        const straat = tags['addr:street'] || props.straatnaam || props.openbare_ruimte_naam || locatie.openbare_ruimte_naam || '';
+        const huisnr = tags['addr:housenumber'] || props.huisnummer || locatie.huisnummer || '';
+        const postcode = tags['addr:postcode'] || props.postcode || locatie.postcode || '';
+        const plaats = tags['addr:city'] || props.woonplaats || props.woonplaats_naam || locatie.woonplaats_naam || '';
         const opgebouwdAdres = [straat && `${straat} ${huisnr}`.trim(), postcode, plaats]
             .filter(Boolean)
             .join(', ');
@@ -247,8 +244,12 @@ if (document.getElementById('map') && window.L) {
             locatie.adres || locatie.address || opgebouwdAdres || ''
         ).trim();
 
-        const oppervlakte = props.groottePerceel || props.oppervlakte || locatie.oppervlakte_m2;
-        const kadastraleInfo = oppervlakte ? `Oppervlakte: ${oppervlakte} m²` : '';
+        const oppervlakte = props.groottePerceel || props.oppervlakte || locatie.oppervlakte_m2 || locatie.oppervlakte;
+        const gebruiksdoel = locatie.gebruiksdoel || props.gebruiksdoel || '';
+        const kadastraleInfo = [
+            gebruiksdoel ? `Gebruiksdoel: ${gebruiksdoel}` : '',
+            oppervlakte ? `Oppervlakte: ${oppervlakte} m²` : ''
+        ].filter(Boolean).join(' | ');
 
         const info = String(
             locatie.info ||
@@ -267,27 +268,24 @@ if (document.getElementById('map') && window.L) {
         return { naam, adres, info };
     };
 
-    // 3. Haal alle kaartdata op via Flask API (met fallback naar /api/locaties)
-    fetch('/api/kaartdata')
-        .then(response => {
-            if (response.status === 404) {
-                return fetch('/api/locaties');
-            }
-            return response;
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
-            }
-            return response.json();
-        })
+    async function laadKaartData() {
+        let response = await fetch('/api/kaartdata');
+        if (!response.ok) {
+            response = await fetch('/api/locaties');
+        }
+        if (!response.ok) {
+            throw new Error('Netwerkantwoord was niet oké (status: ' + response.status + ')');
+        }
+        return response.json();
+    }
+
+    laadKaartData()
         .then(data => {
             if (!Array.isArray(data) || data.length === 0) {
                 if (meldingEl) meldingEl.innerText = "Geen locaties gevonden in de database.";
                 return;
             }
 
-            // 4. Teken alleen geldige locaties in kleine batches met een canvas.
             const canvasRenderer = L.canvas({ padding: 0.5 });
             let geladen = 0;
             let index = 0;
@@ -304,25 +302,22 @@ if (document.getElementById('map') && window.L) {
                     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
                         continue;
                     }
-                    if (!naam && !adres && !info) {
-                        continue;
-                    }
 
                     const collectie = bepaalCollectie(locatie);
                     const kleur = (collectieKleuren[collectie] || { kleur: '#757575' }).kleur;
                     const marker = L.circleMarker([lat, lng], {
                         renderer: canvasRenderer,
-                        radius: 7,
+                        radius: 8,
                         color: kleur,
                         weight: 2,
                         fillColor: kleur,
-                        fillOpacity: 0.9,
-                        bubblingMouseEvents: false
+                        fillOpacity: 0.9
                     });
 
                     marker.addTo(lagen[collectie]);
 
-                    let popupTekst = naam ? `<b>${naam}</b>` : '<b>Locatie</b>';
+                    const titel = naam || 'Locatie';
+                    let popupTekst = `<b>${titel}</b>`;
                     if (adres) {
                         popupTekst += `<br>${adres}`;
                     }
@@ -331,16 +326,17 @@ if (document.getElementById('map') && window.L) {
                     }
                     marker.bindPopup(popupTekst);
                     marker.on('click', () => {
-                        toonDetails(collectie, naam, adres, info);
+                        marker.openPopup();
+                        toonDetails(collectie, titel, adres, info);
                     });
                     zoekbareLocaties.push({
                         marker: marker,
                         collectie: collectie,
                         locatie: locatie,
-                        naam: naam,
+                        naam: titel,
                         adres: adres,
                         info: info,
-                        zoektekst: [naam, adres, info, locatie.categorie || '', collectie]
+                        zoektekst: [titel, adres, info, locatie.categorie || '', collectie]
                             .join(' ')
                             .toLocaleLowerCase()
                     });

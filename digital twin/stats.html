@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistieken - Melick &amp; Omgeving</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats.css') }}">
+</head>
+<body>
+  <header>
+    <span class="logo" aria-hidden="true">M</span>
+    <div class="header-title">Melick &amp; Omgeving</div>
+    <div class="header-actions">
+      <a class="button" href="{{ url_for('dashboard') }}">Terug naar dashboard</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <h1>Statistieken &amp; Inzichten</h1>
+      <p>Cijfers worden later toegevoegd.</p>
+    </div>
+
+    <section aria-labelledby="onderwerpen-heading">
+      <h2 class="section-heading" id="onderwerpen-heading">Onderwerpen</h2>
+      <div class="stats-grid">
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Woningbezetting / Huishoudens</h3>
+            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="stat-detail">Aantal huizen vs. gemiddeld aantal bewoners per huis.</p>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Energiebalans</h3>
+            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="stat-detail">Totaal verbruik (kWh) of percentage groene opwek.</p>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Groen &amp; Ruimte</h3>
+            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="stat-detail">Percentage groenoppervlak of aantal bomen/parken.</p>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Leefbaarheidsscore / Tevredenheid</h3>
+            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="stat-detail">Eén overkoepelend cijfer (bijv. een rapportcijfer 1–10) dat laat zien hoe goed het dorp draait.</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="huidige-statistieken-heading">
+      <h2 class="section-heading" id="huidige-statistieken-heading">Huidige statistieken</h2>
+      <div class="stats-grid">
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Gemiddelde leeftijd</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Leeftijd van de stad</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Stadsniveau</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Aantal inwoners</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Aantal huizen</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Bevolkings groei</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Aantal wijken</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+        <article class="card stat-card">
+          <div class="stat-heading">
+            <h3>Groen percentage</h3>
+            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+          </div>
+          <div class="percentage-bar" aria-hidden="true"><span></span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="display-tips" aria-labelledby="weergave-heading">
+      <h2 class="section-heading" id="weergave-heading">Weergave van de cijfers</h2>
+      <p><strong>Trendindicator:</strong> Zet onder het grote getal in het klein het verschil ten opzichte van vorige maand of vorig jaar (bijv. +2,4% t.o.v. vorig jaar in het groen).</p>
+      <p><strong>Subtekst / context:</strong> Bij Aantal huizen kun je bijvoorbeeld in het klein tonen hoeveel er nog vrijstaan of in aanbouw zijn.</p>
+    </section>
+  </main>
+
+  <footer>Gilde Opleidingen | Gilde DevOps Solutions |</footer>
+</body>
+</html>
