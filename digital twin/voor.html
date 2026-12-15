@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voorzieningen &amp; mobiliteit - Melick</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/voor.css') }}">
+</head>
+<body>
+  <header>
+    <span class="logo" aria-hidden="true">M</span>
+    <div class="header-title">Melick &amp; Omgeving</div>
+    <div class="header-actions">
+      <a class="button" href="{{ url_for('dashboard') }}">Terug naar dashboard</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <h1>Voorzieningen &amp; mobiliteit</h1>
+      <p>Aantal scholen, parken, ziekenhuizen of openbaarvervoersverbindingen / verkeersdrukte.</p>
+    </div>
+
+    <section class="facility-grid" aria-label="Voorzieningen en mobiliteit">
+      <article class="facility-card">
+        <span class="facility-icon" aria-hidden="true">🏫</span>
+        <p class="facility-value">0</p>
+        <h2>Scholen</h2>
+      </article>
+      <article class="facility-card">
+        <span class="facility-icon" aria-hidden="true">🌳</span>
+        <p class="facility-value">0</p>
+        <h2>Parken</h2>
+      </article>
+      <article class="facility-card">
+        <span class="facility-icon" aria-hidden="true">🏥</span>
+        <p class="facility-value">0</p>
+        <h2>Ziekenhuizen</h2>
+      </article>
+      <article class="facility-card">
+        <span class="facility-icon" aria-hidden="true">🚌</span>
+        <p class="facility-value">0</p>
+        <h2>Openbaarvervoersverbindingen</h2>
+      </article>
+      <article class="facility-card">
+        <span class="facility-icon" aria-hidden="true">🚦</span>
+        <p class="facility-value">0</p>
+        <h2>Verkeersdrukte</h2>
+      </article>
+    </section>
+  </main>
+
+  <footer>Gilde Opleidingen | Gilde DevOps Solutions |</footer>
+</body>
+</html>

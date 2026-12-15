@@ -54,6 +54,11 @@ def stats():
     return render_template("stats.html")
 
 
+@app.route("/voorzieningen")
+def voorzieningen():
+    return render_template("voor.html")
+
+
 @app.route("/api/meldingen", methods=["GET", "POST"])
 def reports():
     if request.method == "GET":
