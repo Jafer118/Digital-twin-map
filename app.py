@@ -4,14 +4,14 @@ import re
 import threading
 import time
 from datetime import datetime, timezone
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 from urllib.request import Request, urlopen
 
 from arango import ArangoClient
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 from flask_cors import CORS
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder="digital twin")
 CORS(app)
 
 ARANGO_HOST = os.environ.get("ARANGO_HOST", "http://127.0.0.1:8529")
@@ -28,7 +28,10 @@ ALLOWED_COLLECTIONS = {
     "meldingen",
     "Organisatie",
     "routes",
+    "statistieken_huidig",
     "voorzieningen",
+    "groen",
+    "leefbaarheid",
 }
 
 # Voeg hier je openbare bronnen toe; elk record krijgt _bron (naam, url, opgehaald_op)
@@ -57,6 +60,78 @@ OPENBARE_BRONNEN = [
         "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%28node%5B%22club%22%5D%2851.145%2C5.995%2C51.175%2C6.040%29%3Bway%5B%22club%22%5D%2851.145%2C5.995%2C51.175%2C6.040%29%3Bnode%5B%22leisure%22%3D%22sports_centre%22%5D%2851.145%2C5.995%2C51.175%2C6.040%29%3Bway%5B%22leisure%22%3D%22sports_centre%22%5D%2851.145%2C5.995%2C51.175%2C6.040%29%3Bway%5B%22leisure%22%3D%22pitch%22%5D%5B%22sport%22%3D%22soccer%22%5D%2851.145%2C5.995%2C51.175%2C6.040%29%3B%29%3Bout%20center%3B",
         "collectie": "Organisatie",
         "id_veld": "id",
+    },
+    {
+        "naam": "PDOK BAG Verblijfsobjecten / Huizen (Melick)",
+        "url": (
+            "https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject/items"
+            "?bbox=5.99,51.14,6.04,51.17&limit=1000"
+        ),
+        "collectie": "Locatie",
+        "id_veld": "identificatie",
+        "alleen_melick": True,
+    },
+    {
+        "naam": "CBS Kerncijfers Wijken en Buurten (Roerdalen / Melick)",
+        "url": (
+            "https://opendata.cbs.nl/ODataApi/odata/85984NED/TypedDataSet"
+            "?$filter=startswith(WijkenEnBuurten,'BU1669')%20or%20startswith(WijkenEnBuurten,'WK1669')"
+        ),
+        "collectie": "voorzieningen",
+        "id_veld": "WijkenEnBuurten",
+    },
+    {
+        "naam": "OSM Winkels & Voorzieningen (Melick)",
+        "url": (
+            "https://overpass-api.de/api/interpreter?data="
+            + quote(
+                '[out:json][timeout:25];(nwr["shop"](51.14,5.99,51.17,6.04);'
+                'nwr["amenity"](51.14,5.99,51.17,6.04););out center;'
+            )
+        ),
+        "collectie": "voorzieningen",
+        "id_veld": "id",
+    },
+    {
+        "naam": "OSM Organisaties, Sport & Clubs (Melick)",
+        "url": (
+            "https://overpass-api.de/api/interpreter?data="
+            + quote(
+                '[out:json][timeout:25];(nwr["leisure"](51.14,5.99,51.17,6.04);'
+                'nwr["club"](51.14,5.99,51.17,6.04););out center;'
+            )
+        ),
+        "collectie": "Organisatie",
+        "id_veld": "id",
+    },
+    # --- Extra bronnen voor de overige tegels & trendindicator ---
+    {
+        "naam": "CBS Kerncijfers 2025 (Trend & Groei)",
+        "url": (
+            "https://opendata.cbs.nl/ODataApi/odata/86165NED/TypedDataSet"
+            "?$filter=startswith(WijkenEnBuurten,'BU1669')%20or%20startswith(WijkenEnBuurten,'WK1669')"
+        ),
+        "collectie": "statistieken_huidig",
+        "id_veld": "WijkenEnBuurten",
+    },
+    {
+        "naam": "PDOK BGT Begroeid Terreindeel (Groen Melick)",
+        "url": (
+            "https://api.pdok.nl/lv/bgt/ogc/v1/collections/begroeidterreindeel/items"
+            "?bbox=5.99,51.14,6.04,51.17&limit=1000"
+        ),
+        "collectie": "groen",
+        "id_veld": "identificatie",
+    },
+    {
+        "naam": "Leefbaarometer WFS (Melick)",
+        "url": (
+            "https://geo.leefbaarometer.nl/lbm3/ows?service=WFS&version=2.0.0"
+            "&request=GetFeature&typeNames=lbm3:lbm_buurt&outputFormat=application/json"
+            "&CQL_FILTER=bu_code='BU16690000'"
+        ),
+        "collectie": "leefbaarheid",
+        "id_veld": "bu_code",
     },
 ]
 
@@ -360,6 +435,134 @@ def dashboard():
 @app.route("/stats", methods=["GET"])
 def stats():
     return render_template("stats.html")
+
+
+@app.route("/api/dashboard", methods=["GET"])
+def api_dashboard():
+    def collectie_docs(naam):
+        if not db.has_collection(naam):
+            return []
+        return list(db.aql.execute(f"FOR doc IN `{naam}` RETURN doc"))
+
+    def getal(doc, *veldnamen):
+        for veldnaam in veldnamen:
+            for key, value in doc.items():
+                if key == veldnaam or key.startswith(f"{veldnaam}_"):
+                    if isinstance(value, (int, float)) and not isinstance(value, bool):
+                        return float(value)
+        return None
+
+    def som(docs, veldnaam):
+        waarden = [getal(doc, veldnaam) for doc in docs]
+        waarden = [waarde for waarde in waarden if waarde is not None]
+        return sum(waarden) if waarden else None
+
+    try:
+        cbs_docs = collectie_docs("statistieken_huidig")
+        buurt_docs = [
+            doc for doc in cbs_docs
+            if str(doc.get("WijkenEnBuurten", "")).strip().startswith("BU1669")
+        ]
+        wijk_docs = [
+            doc for doc in cbs_docs
+            if str(doc.get("WijkenEnBuurten", "")).strip().startswith("WK1669")
+        ]
+        statistiek_docs = buurt_docs or wijk_docs
+
+        huishoudens = [
+            (getal(doc, "GemiddeldeHuishoudensgrootte"), getal(doc, "HuishoudensTotaal"))
+            for doc in statistiek_docs
+        ]
+        huishoudens = [
+            (gemiddelde, aantal)
+            for gemiddelde, aantal in huishoudens
+            if gemiddelde is not None and aantal is not None and aantal > 0
+        ]
+        gemiddelde_huishoudensgrootte = (
+            sum(gemiddelde * aantal for gemiddelde, aantal in huishoudens)
+            / sum(aantal for _, aantal in huishoudens)
+            if huishoudens else None
+        )
+
+        elektriciteit = [
+            (getal(doc, "GemiddeldeElektriciteitslevering"), getal(doc, "Woningvoorraad"))
+            for doc in statistiek_docs
+        ]
+        elektriciteit = [
+            (verbruik, woningen)
+            for verbruik, woningen in elektriciteit
+            if verbruik is not None and woningen is not None and woningen > 0
+        ]
+        gemiddeld_elektriciteitsverbruik = (
+            sum(verbruik * woningen for verbruik, woningen in elektriciteit)
+            / sum(woningen for _, woningen in elektriciteit)
+            if elektriciteit else None
+        )
+
+        leeftijdsscore = next(
+            (
+                getal(doc, "GemiddeldeLeeftijd")
+                for doc in statistiek_docs
+                if getal(doc, "GemiddeldeLeeftijd") is not None
+            ),
+            None,
+        )
+        stadsniveau = next(
+            (
+                getal(doc, "MateVanStedelijkheid")
+                for doc in statistiek_docs
+                if getal(doc, "MateVanStedelijkheid") is not None
+            ),
+            None,
+        )
+        leefbaarheid_docs = collectie_docs("leefbaarheid")
+        leefbaarheidsscore = next(
+            (
+                getal(doc, "score", "leefbaarheidsscore")
+                for doc in leefbaarheid_docs
+                if getal(doc, "score", "leefbaarheidsscore") is not None
+            ),
+            None,
+        )
+
+        return jsonify({
+            "onderwerpen": {
+                "woningbezetting_huishoudens": {
+                    "gemiddelde_huishoudensgrootte": gemiddelde_huishoudensgrootte,
+                    "woningvoorraad": som(statistiek_docs, "Woningvoorraad"),
+                },
+                "energiebalans": {
+                    "gemiddeld_elektriciteitsverbruik_totaal": gemiddeld_elektriciteitsverbruik,
+                    "woningen_met_zonnepanelen": None,
+                },
+                "groen_en_ruimte": {
+                    "groen_percentage": None,
+                    "groen_oppervlakte_m2": None,
+                },
+                "leefbaarheidsscore_tevredenheid": {
+                    "score": leefbaarheidsscore,
+                },
+            },
+            "huidige_statistieken": {
+                "gemiddelde_leeftijd": leeftijdsscore,
+                "leeftijd_van_de_stad": None,
+                "stadsniveau": stadsniveau,
+                "aantal_inwoners": som(statistiek_docs, "AantalInwoners"),
+                "aantal_huizen": som(statistiek_docs, "Woningvoorraad"),
+                "bevolkings_groei_pct": None,
+                "aantal_wijken": len({
+                    str(doc.get("WijkenEnBuurten", "")).strip()
+                    for doc in wijk_docs
+                    if doc.get("WijkenEnBuurten")
+                }) or None,
+                "groen_percentage": None,
+            },
+            "weergave_van_de_cijfers": {
+                "trendindicator_inwoners": None,
+            },
+        })
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
 
 
 @app.route("/meldingen", methods=["GET"])

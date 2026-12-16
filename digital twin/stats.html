@@ -18,43 +18,48 @@
   <main>
     <div class="page-heading">
       <h1>Statistieken &amp; Inzichten</h1>
-      <p>Cijfers worden later toegevoegd.</p>
+      <p>Cijfers worden geladen uit de beschikbare statistiekbronnen.</p>
+      <p class="stats-status" id="stats-status" role="status" aria-live="polite"></p>
     </div>
 
     <section aria-labelledby="onderwerpen-heading">
       <h2 class="section-heading" id="onderwerpen-heading">Onderwerpen</h2>
       <div class="stats-grid">
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="woningbezetting">
           <div class="stat-heading">
             <h3>Woningbezetting / Huishoudens</h3>
-            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Cijfer niet beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
-          <p class="stat-detail">Aantal huizen vs. gemiddeld aantal bewoners per huis.</p>
+          <p class="stat-detail tile-sub">Aantal huizen vs. gemiddeld aantal bewoners per huis.</p>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="energiebalans">
           <div class="stat-heading">
             <h3>Energiebalans</h3>
-            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Cijfer niet beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
-          <p class="stat-detail">Totaal verbruik (kWh) of percentage groene opwek.</p>
+          <p class="stat-detail tile-sub">Totaal verbruik (kWh) of percentage groene opwek.</p>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="groen-ruimte">
           <div class="stat-heading">
             <h3>Groen &amp; Ruimte</h3>
-            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Cijfer niet beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
-          <p class="stat-detail">Percentage groenoppervlak of aantal bomen/parken.</p>
+          <p class="stat-detail tile-sub">Percentage groenoppervlak of aantal bomen/parken.</p>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="leefbaarheid">
           <div class="stat-heading">
             <h3>Leefbaarheidsscore / Tevredenheid</h3>
-            <span class="stat-value" aria-label="Percentage niet beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Cijfer niet beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
-          <p class="stat-detail">Eén overkoepelend cijfer (bijv. een rapportcijfer 1–10) dat laat zien hoe goed het dorp draait.</p>
+          <p class="stat-detail tile-sub">Eén overkoepelend cijfer (bijv. een rapportcijfer 1–10) dat laat zien hoe goed het dorp draait.</p>
+          <p class="tile-trend"></p>
         </article>
       </div>
     </section>
@@ -62,61 +67,69 @@
     <section aria-labelledby="huidige-statistieken-heading">
       <h2 class="section-heading" id="huidige-statistieken-heading">Huidige statistieken</h2>
       <div class="stats-grid">
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="gemiddelde-leeftijd">
           <div class="stat-heading">
             <h3>Gemiddelde leeftijd</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="leeftijd-stad">
           <div class="stat-heading">
             <h3>Leeftijd van de stad</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="stadsniveau">
           <div class="stat-heading">
             <h3>Stadsniveau</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="aantal-inwoners">
           <div class="stat-heading">
             <h3>Aantal inwoners</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="aantal-huizen">
           <div class="stat-heading">
             <h3>Aantal huizen</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="bevolkingsgroei">
           <div class="stat-heading">
             <h3>Bevolkings groei</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="aantal-wijken">
           <div class="stat-heading">
             <h3>Aantal wijken</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
-        <article class="card stat-card">
+        <article class="card stat-card" data-tile="groen-percentage">
           <div class="stat-heading">
             <h3>Groen percentage</h3>
-            <span class="stat-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
+            <span class="stat-value tile-value" aria-label="Nog geen cijfer beschikbaar">&mdash;</span>
           </div>
           <div class="percentage-bar" aria-hidden="true"><span></span></div>
+          <p class="tile-trend"></p>
         </article>
       </div>
     </section>
@@ -129,5 +142,6 @@
   </main>
 
   <footer>Gilde Opleidingen | Gilde DevOps Solutions |</footer>
+  <script src="{{ url_for('static', filename='js/stats.js') }}"></script>
 </body>
 </html>

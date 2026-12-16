@@ -96,6 +96,14 @@ h1 {
   color: var(--muted);
 }
 
+.stats-status:empty {
+  display: none;
+}
+
+.stats-status:not(:empty) {
+  color: #b42318;
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
@@ -165,6 +173,20 @@ h1 {
 
 .stat-detail {
   margin: 12px 0 0;
+}
+
+.tile-sub,
+.tile-trend {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tile-trend {
+  margin: 8px 0 0;
+}
+
+.tile-trend:empty {
+  display: none;
 }
 
 .display-tips {
