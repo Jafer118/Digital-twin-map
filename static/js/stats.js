@@ -3,11 +3,18 @@ async function renderDashboard() {
 
   try {
     const response = await fetch("/api/dashboard");
-    if (!response.ok) {
-      throw new Error(`Dashboard API returned ${response.status}`);
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      data = {};
     }
 
-    const data = await response.json();
+    if (!response.ok) {
+      const detail = typeof data.error === "string" ? `: ${data.error}` : "";
+      throw new Error(`Dashboard API returned ${response.status}${detail}`);
+    }
+
     const onderwerpen = data.onderwerpen || {};
     const huidig = data.huidige_statistieken || {};
     const weergave = data.weergave_van_de_cijfers || {};
@@ -94,7 +101,10 @@ async function renderDashboard() {
     }
   } catch (error) {
     console.error("Fout bij ophalen statistieken:", error);
-    if (status) status.textContent = "Statistieken konden niet worden geladen.";
+    if (status) {
+      const details = error instanceof Error ? ` ${error.message}` : "";
+      status.textContent = `Statistieken konden niet worden geladen.${details}`;
+    }
   }
 }
 
